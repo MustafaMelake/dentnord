@@ -19,7 +19,7 @@ import {
 } from "@/server/queries/site-settings";
 
 // The admin dashboard's "Content checklist": every piece of public content the doctor still has to
-// fill in. This replaces docs/content-todo.md as the source of truth.
+// fill in. This is the source of truth.
 
 export type ChecklistItem = {
   field: ContentField;

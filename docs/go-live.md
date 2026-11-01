@@ -1,6 +1,7 @@
 # Go-live: moving to https://dentnord.dk
 
-Everything that changes when the site moves from `https://dentnord.vercel.app` to
+Everything that changes when the site moves from `https://mostafa-dentnord-39rs.vercel.app` (the
+client's Vercel project) to
 `https://dentnord.dk`. Work through it top to bottom. Items marked **rebuild** take effect only after a
 new deployment, because they are read at build time.
 
@@ -10,7 +11,7 @@ new deployment, because they are read at build time.
 - [ ] Make `dentnord.dk` the primary domain and redirect `www.dentnord.dk` → `dentnord.dk` (308).
 - [ ] Set the DNS records Vercel shows (A for the apex, CNAME for `www`) at the DNS host. Wait until
       both show "Valid configuration" and the certificate is issued.
-- [ ] Keep `dentnord.vercel.app` working for previews. Optionally redirect it to `dentnord.dk` too.
+- [ ] Keep `mostafa-dentnord-39rs.vercel.app` working for previews. Optionally redirect it to `dentnord.dk` too.
 
 ## 2. Vercel environment variables (Production)
 
@@ -35,6 +36,10 @@ works on both hosts (the `www` one redirects first).
 
 ### Preview environment (Dependabot and branch deployments)
 
+> **The client's Vercel project needs these Preview variables set** for its pull request previews,
+> including Dependabot's (weekly, at most 3 open PRs, `.github/dependabot.yml`), to build. Without them
+> every Dependabot PR shows a failed Vercel check.
+
 Vercel builds every pushed branch and every Dependabot pull request as a **Preview** deployment, with
 the variables of the _Preview_ environment, not Production's. `src/env.ts` validates the environment
 at build time, so a Preview environment missing a required variable fails the build with
@@ -45,14 +50,14 @@ at build time, so a Preview environment missing a required variable fails the bu
 | Variable                                  | Preview value                                                                                              |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_URL` | the same URL for both, e.g. the project's `https://<project>.vercel.app` URL                               |
-| `DATABASE_URL`                            | the **`dev`** branch's pooled (`-pooler`) URL, as in a local `.env`. **Never production's**                |
+| `DATABASE_URL`                            | pooled URL of a non-production branch in the **client's** Neon project. **Never production's**             |
 | `BETTER_AUTH_SECRET`                      | its own 32+ character value, not Production's                                                              |
 | `EMAIL_FROM`, `ADMIN_EMAIL`               | same as Production                                                                                         |
 | `R2_*`, `RESEND_API_KEY`, `CRON_SECRET`   | leave unset: uploads show "not configured", emails go to the log, and the cron job only runs on Production |
 
 The first five rows are the variables `src/env.ts` requires (no default, not optional). Previews run
 real server code with these credentials, including Dependabot's dependency bumps: that's why they must
-point at `dev` and never get production's database, R2 keys (patient case files) or secrets. Check that
+point at a non-production branch and never get production's database, R2 keys (patient case files) or secrets. Check that
 no variable added "for all environments" put a production value into Preview.
 
 A preview is a build check and a place to click through public pages. Logging in on a preview's own
@@ -118,7 +123,7 @@ The media bucket is served from its `r2.dev` URL today. For a stable, branded UR
       (the DNS zone must be on Cloudflare for this).
 - [ ] Set `R2_MEDIA_PUBLIC_URL=https://media.dentnord.dk` in Vercel and **rebuild**.
 - [ ] Rewrite the stored image URLs (each `media_asset` row keeps the absolute URL it was uploaded
-      under), on the production database:
+      under), on the client's production database (connection string from the client):
 
   ```sql
   UPDATE "media_asset" SET "url" = 'https://media.dentnord.dk/' || "key";
@@ -229,7 +234,7 @@ All responses carry a Content-Security-Policy, `X-Frame-Options: DENY`, HSTS (2 
 - [ ] Log in at `https://dentnord.dk/en/login`. The admin must set up two-factor authentication
       (authenticator app) before anything in `/admin` opens. Save the 10 backup codes in a password
       manager.
-- [ ] Lost phone and backup codes: reset 2FA directly in the database (Neon SQL editor, production),
+- [ ] Lost phone and backup codes: reset 2FA directly in the database (the client's Neon project → SQL editor, branch `production`),
       then log in with the password and set it up again:
 
   ```sql

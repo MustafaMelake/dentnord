@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 //   <PlaceholderImage alt="…" fill sizes="…" className="…" />
 //   <Image src={photo} alt="…" fill sizes="…" className="…" />
 // The caption (= alt) is shown so everyone can see which photo still needs supplying.
-// Every placeholder is listed in docs/content-todo.md.
+// Missing content is listed in the admin Content checklist (server/queries/content-checklist.ts).
 
 type PlaceholderImageProps = {
   alt: string;

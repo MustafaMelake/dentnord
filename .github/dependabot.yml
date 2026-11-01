@@ -9,7 +9,7 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Copenhagen
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
     groups:
       # Patch and minor bumps land as one PR; majors stay separate so each gets its own review.
       minor-and-patch:

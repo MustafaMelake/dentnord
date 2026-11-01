@@ -110,24 +110,42 @@ prisma/schema.prisma, seed.ts
 
 ## Database (Neon)
 
-- Project `dentnord-eu` (`small-river-39570877`), region **aws-eu-central-1 (Frankfurt)**, Postgres 18,
-  default branch `production`. Linked via `.neon` (gitignored); policy in `neon.ts`.
-  Don't use the older London project `aged-flower-65703337`: it is outside the EU.
-- **Two branches, two environments:**
-  - **local = `dev`** (`.env`, `.neon` checked out to `dev`). Dev work, seeds and E2E tests write here.
-  - **production = `production`** (Vercel's env vars only). Nothing local points at it.
-  - Check before touching data: `NEON_BRANCH` in `.env` must say `dev`. The E2E helpers refuse `production`.
-- **Reset `dev`** to a fresh copy of production (drops all dev data, including test users):
-  `neon branches reset dev --parent --project-id small-river-39570877`, then `pnpm db:seed`
-  (and `pnpm exec prisma migrate deploy` if `dev` has migrations production doesn't yet). The endpoint
-  stays the same, so `.env` keeps working. `dev` was created with `neon branches create` (no TTL); don't
-  recreate it with `neon checkout dev --create`, which applies `neon.ts`'s 7-day expiry.
+- **Production = the client's own accounts.** The client's Neon project (Frankfurt, endpoint
+  `ep-misty-union-b9f6syli`), the client's R2 buckets and the client's Vercel project at
+  https://mostafa-dentnord-39rs.vercel.app (later https://dentnord.dk). Only Vercel's Production env vars
+  point at it. **Its connection string is not on this machine**: the client (or Mustafa) supplies it for
+  each run that needs it. Never take a production URL from the `neon` CLI here: the CLI is logged in to
+  Mustafa's account, not the client's.
+- **Local dev = Mustafa's project `dentnord-eu` (`small-river-39570877`)**, aws-eu-central-1 (Frankfurt),
+  Postgres 18, branch **`dev`** (`.env`, `.neon` checked out to `dev`; policy in `neon.ts`). Dev work,
+  seeds and E2E tests write here. Check before touching data: `NEON_BRANCH` in `.env` must say `dev`.
+  The E2E helpers refuse `production`.
+- small-river's **`production` branch is the OLD production**, no longer the live site; it will be deleted
+  after the handover. Don't migrate, seed or debug it as if it were live.
+  Don't use the older London project `aged-flower-65703337` either: it is outside the EU.
+- **Reset `dev`** (drops all dev data, including test users):
+  `neon branches reset dev --parent --project-id small-river-39570877`, then
+  `pnpm exec prisma migrate deploy` and `pnpm db:seed` (both against `dev` via `.env`). The parent is the
+  old production branch: once it is deleted, create a fresh `dev` with `neon branches create` instead
+  (and update `.env`, the endpoint changes). A reset keeps the endpoint, so `.env` keeps working. `dev`
+  was created with `neon branches create` (no TTL); don't recreate it with `neon checkout dev --create`,
+  which applies `neon.ts`'s 7-day expiry.
 - **Migrations:** create them locally with `pnpm db:migrate` (`prisma migrate dev`, against `dev` only).
-  Apply them to production with **`prisma migrate deploy`, never `migrate dev`** (which can reset data and
-  generate new migrations), using production's unpooled URL, before pushing code that needs them:
-  `DIRECT_URL="<production unpooled URL>" pnpm exec prisma migrate deploy`
-  (`neon connection-string production --project-id small-river-39570877` prints it; don't paste it into
-  files or logs).
+  Apply them to the live site with **`prisma migrate deploy`, never `migrate dev`** (which can reset data
+  and generate new migrations), on the **client's** production DB, before pushing code that needs them.
+
+### Deploying a schema change
+
+1. `pnpm db:migrate` on `dev`; commit the new `prisma/migrations/*` folder with the code.
+2. Get the client's production **unpooled** URL (host `ep-misty-union-b9f6syli…`, no `-pooler`) from the
+   client. Don't paste it into files, commits or logs.
+3. Apply it to the client's production DB **first**:
+   `DIRECT_URL="<client production unpooled URL>" pnpm exec prisma migrate deploy`
+   (check the output names the `ep-misty-union-b9f6syli` host).
+4. Only then push to `main`; the client's Vercel builds and deploys it.
+5. After the deploy:
+   `pnpm check:css --url https://mostafa-dentnord-39rs.vercel.app/en https://mostafa-dentnord-39rs.vercel.app/da`.
+
 - `DATABASE_URL` = **pooled** (`-pooler`), used by the app through `@prisma/adapter-pg` (node-postgres,
   Node runtime everywhere). `DIRECT_URL` = **unpooled**, used only by the Prisma CLI via
   `prisma.config.ts` (Prisma 7 has no `directUrl` in schema.prisma). Never run migrations over the pooler.
@@ -189,8 +207,8 @@ prisma/schema.prisma, seed.ts
   and differs from the `.env` value, and refuses a `DATABASE_URL` that differs from `.env`'s unless
   `NEON_BRANCH` differs too. It compares with the `.env` **file**, because `pnpm db:seed` runs through
   Prisma's CLI, which has already loaded `.env` into the environment. Test guards through
-  `pnpm db:seed`, not `tsx prisma/seed.ts`. Production seed:
-  `DATABASE_URL=<prod pooled> NEON_BRANCH=production SEED_ADMIN_PASSWORD=<chosen> pnpm db:seed`.
+  `pnpm db:seed`, not `tsx prisma/seed.ts`. Production seed (the client's DB, URL supplied by the client):
+  `DATABASE_URL=<client prod pooled> NEON_BRANCH=production SEED_ADMIN_PASSWORD=<chosen> pnpm db:seed`.
 - Local `.env` keeps `BETTER_AUTH_URL` / `NEXT_PUBLIC_SITE_URL` = `http://localhost:3000` (the trusted
   origin; an https apex also trusts its `www` twin, `lib/site-url.ts`); production values live in Vercel
   only. Moving to dentnord.dk: `docs/go-live.md`. `pnpm test:e2e` pins them to localhost regardless.
@@ -351,7 +369,8 @@ edge sets that header, so clients can't spoof it).
 client in `src/generated/` is gitignored. It needs no database URL. `pnpm build` also fails if the emitted CSS is stale or incomplete (`scripts/check-build-css.mjs`). Keep it in the
 build script: Vercel runs `pnpm build`, so a bad build never replaces the live deployment. Turbopack's build
 cache is off in `next.config.ts` for the same reason. After a deploy, run
-`pnpm check:css --url https://dentnord.vercel.app/en https://dentnord.vercel.app/da` against production.
+`pnpm check:css --url https://mostafa-dentnord-39rs.vercel.app/en https://mostafa-dentnord-39rs.vercel.app/da`
+against production (the client's Vercel; dentnord.dk once it moves).
 
 Before finishing work: `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:unit && pnpm build`
 (and `pnpm test:e2e` when touching auth, the portal or the admin).

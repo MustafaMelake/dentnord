@@ -77,7 +77,8 @@ Development happens on Windows as well as macOS and Linux, so keep scripts cross
    Get the connection strings from the Neon console (project `dentnord-eu`, branch `dev` → Connect), or
    with the Neon CLI (`neon env pull` writes `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `NEON_BRANCH`;
    copy `DATABASE_URL_UNPOOLED` into `DIRECT_URL`). See [CLAUDE.md → Database](CLAUDE.md) for details.
-   **Never point a local `.env` at the `production` branch.**
+   **Never point a local `.env` at production** (the client's Neon project, or small-river's old
+   `production` branch).
 
 3. **Database schema.** Apply the committed migrations to `dev`:
 
@@ -160,18 +161,17 @@ The ground rules, in brief (details in [CLAUDE.md](CLAUDE.md)):
 
 ## Databases: dev vs production
 
-The Neon project (`dentnord-eu`, Frankfurt) has two branches:
-
-| Branch       | Used by                                            | Notes                                                                                   |
-| ------------ | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `dev`        | local development, seeds, E2E tests                | `NEON_BRANCH=dev` in `.env`. Can be reset to a fresh copy of production (see CLAUDE.md) |
-| `production` | the live site only, through Vercel's env variables | nothing local points at it                                                              |
+| Database                                                              | Used by                                                                                  | Notes                                                                                |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Client's Neon project (Frankfurt, endpoint `ep-misty-union-b9f6syli`) | the live site only (https://mostafa-dentnord-39rs.vercel.app, later https://dentnord.dk) | Connection string is **not** on the dev machine; the client supplies it for each run |
+| `dentnord-eu` (`small-river-39570877`), branch `dev`                  | local development, seeds, E2E tests                                                      | `NEON_BRANCH=dev` in `.env`                                                          |
+| `dentnord-eu`, branch `production`                                    | nothing: the **old** production, to be deleted after the handover                        | Don't migrate or seed it as if it were the live site                                 |
 
 - Check `NEON_BRANCH` in `.env` before touching data. The E2E helpers refuse `production`, and the seed
   runs there only with deliberate extra settings (`prisma/seed-guard.ts`).
-- Create migrations locally with `pnpm db:migrate` (on `dev`). Apply them to production with
-  **`prisma migrate deploy`** and production's unpooled URL, **before** deploying code that needs them.
-  Never run `migrate dev` against production. Exact commands: CLAUDE.md → Database.
+- Create migrations locally with `pnpm db:migrate` (on `dev`). Apply them to the **client's** production
+  database with **`prisma migrate deploy`** and its unpooled URL, **before** pushing code that needs them.
+  Never run `migrate dev` against production. Checklist: CLAUDE.md → Deploying a schema change.
 - `DATABASE_URL` (pooled) is for the app, `DIRECT_URL` (unpooled) for the Prisma CLI. Never run
   migrations over the pooler.
 
@@ -211,15 +211,17 @@ Add `pnpm test:e2e` when you touch auth, the portal or the admin.
   `CSP_REPORT_ONLY`) need a redeploy after a change.
 - **Preview deployments need their own values.** A Preview environment missing a required variable fails
   with `Invalid environment variables: …` (e.g. `NEXT_PUBLIC_SITE_URL` on Dependabot pull requests).
-  Set `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_URL`, `DATABASE_URL` (the **`dev`** branch, never
-  production), `BETTER_AUTH_SECRET`, `EMAIL_FROM` and `ADMIN_EMAIL` for Preview. The validation is
+  Set `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_URL`, `DATABASE_URL` (a non-production branch of the
+  client's Neon project, never production), `BETTER_AUTH_SECRET`, `EMAIL_FROM` and `ADMIN_EMAIL` for Preview. The validation is
   deliberately not relaxed. The table and the reasons are in
   [docs/go-live.md → Preview environment](docs/go-live.md#preview-environment-dependabot-and-branch-deployments).
-- **Database migrations are not run by the build.** Apply them to production with `prisma migrate deploy`
-  before pushing code that needs them (see [Databases](#databases-dev-vs-production)).
+- **Database migrations are not run by the build.** Apply them to the client's production database with
+  `prisma migrate deploy` before pushing code that needs them (see [Databases](#databases-dev-vs-production)
+  and CLAUDE.md → Deploying a schema change).
 - **Cron:** `vercel.json` calls `/api/cron/storage-cleanup` daily (Production only). It needs
   `CRON_SECRET`; without it the job does nothing.
 - **After a deploy**, check the shipped CSS against production:
-  `pnpm check:css --url https://<production-host>/en https://<production-host>/da`.
+  `pnpm check:css --url https://mostafa-dentnord-39rs.vercel.app/en https://mostafa-dentnord-39rs.vercel.app/da`
+  (use `https://dentnord.dk` once the domain moves).
 - **Moving to the real domain** (dentnord.dk: DNS, env values, R2 CORS, Resend domain verification,
   email verification): follow [docs/go-live.md](docs/go-live.md) top to bottom.
