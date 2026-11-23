@@ -7,6 +7,7 @@ import { localized } from "@/lib/utils";
 import { TAGS } from "@/server/cache-tags";
 import { AdminActionError, type Actor } from "@/server/services/admin-action";
 import { recordAudit } from "@/server/services/audit";
+import { deleteVideoObject } from "@/server/services/service-video";
 
 // List operations shared by every admin content list: reorder, publish/active toggle, and delete
 // (or archive, when the row is referenced by cases). Each writes an audit entry in the same
@@ -166,8 +167,12 @@ export async function setFlag(model: ContentModel, id: string, value: boolean, a
   invalidate(model);
 }
 
-/** Hard delete, unless cases reference the row: then it is archived (deactivated) instead. */
+/**
+ * Hard delete, unless cases reference the row: then it is archived (deactivated) instead.
+ * A deleted service's video is deleted from R2 after the commit.
+ */
 export async function deleteOrArchive(model: ContentModel, id: string, actor: Actor) {
+  let videoKey: string | null = null;
   const outcome = await db.$transaction(async (tx) => {
     const label = await labelOf(tx, model, id);
     if (label === null) throw new AdminActionError("notFound");
@@ -199,7 +204,7 @@ export async function deleteOrArchive(model: ContentModel, id: string, actor: Ac
 
     switch (model) {
       case "service":
-        await tx.service.delete({ where: { id } });
+        ({ videoKey } = await tx.service.delete({ where: { id }, select: { videoKey: true } }));
         break;
       case "guideType":
         await tx.guideType.delete({ where: { id } });
@@ -226,6 +231,7 @@ export async function deleteOrArchive(model: ContentModel, id: string, actor: Ac
     });
     return "deleted" as const;
   });
+  await deleteVideoObject(videoKey);
   invalidate(model);
   return outcome;
 }

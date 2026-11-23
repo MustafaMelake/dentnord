@@ -39,6 +39,8 @@ async function Service({ params }: Pick<PageProps<"/admin/services/[id]">, "para
           priceNote: emptyBilingual(),
           published: false,
           image: null,
+          video: null,
+          videoPoster: null,
           isExample: false,
         }
       : await getAdminService(id);

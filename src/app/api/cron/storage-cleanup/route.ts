@@ -2,8 +2,8 @@ import { env } from "@/env";
 import { isCronAuthorized } from "@/lib/storage-cleanup";
 import { cleanUpStorage } from "@/server/services/storage-cleanup";
 
-// GET (Vercel Cron, daily, see vercel.json): aborts uploads stuck for 24 h and deletes drafts
-// untouched for 60 days (lib/storage-cleanup.ts). Vercel sends `Authorization: Bearer <CRON_SECRET>`;
+// GET (Vercel Cron, daily, see vercel.json): aborts uploads stuck for 24 h, deletes drafts
+// untouched for 60 days and service videos no service uses (lib/storage-cleanup.ts). Vercel sends `Authorization: Bearer <CRON_SECRET>`;
 // anything else gets 401, and without CRON_SECRET the job is off (503).
 
 export const maxDuration = 300;

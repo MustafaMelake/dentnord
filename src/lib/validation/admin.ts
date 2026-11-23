@@ -80,6 +80,15 @@ export const serviceSchema = z.object({
   price: priceSchema,
   priceNote: bilingual(120),
   imageId: optionalId,
+  /**
+   * The service's video: `{ key, token: null }` keeps the current one, `{ key, token }` attaches a
+   * fresh upload (token from createServiceVideoUpload), null removes it. Left out = unchanged.
+   */
+  video: z
+    .object({ key: text(300).min(1), token: text(1000).nullable() })
+    .nullable()
+    .optional(),
+  videoPosterId: optionalId,
   published: z.boolean(),
 });
 export type ServiceInput = z.input<typeof serviceSchema>;
@@ -374,6 +383,26 @@ export const mediaFinalizeSchema = z.object({
   token: text(1000).min(1),
   alt: bilingualBoth(200),
 });
+
+// Service videos: one per service, public media bucket, presigned PUT straight from the browser.
+export const VIDEO_TYPES = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+} as const;
+export type VideoType = keyof typeof VIDEO_TYPES;
+export const VIDEO_MAX_BYTES = 200 * 1024 * 1024;
+
+export const videoUploadSchema = z.object({
+  /** null while creating a service (the key then goes under services/new/). */
+  serviceId: id.nullable(),
+  contentType: z.enum(Object.keys(VIDEO_TYPES) as [VideoType, ...VideoType[]], {
+    error: "videoType",
+  }),
+  sizeBytes: z.number().int().min(1).max(VIDEO_MAX_BYTES, { error: "videoTooLarge" }),
+});
+
+/** An upload that never made it onto a service (replaced or removed before saving). */
+export const videoDiscardSchema = z.object({ key: text(300).min(1), token: text(1000).min(1) });
 
 export const mediaAltSchema = z.object({ id, alt: bilingualBoth(200) });
 /** /admin/storage: only the id; the key and "unused" are looked up again on the server. */

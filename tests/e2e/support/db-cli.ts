@@ -39,6 +39,8 @@ const E2E_EMAIL_PREFIX = "e2e-";
 // cleanup deletes everything under it. Nothing outside it is ever touched.
 const R2_TEST_PREFIX = "test/";
 const Bucket = process.env.R2_CASES_BUCKET ?? "";
+// Service videos go to the public media bucket, under test/services/ in E2E runs.
+const MediaBucket = process.env.R2_MEDIA_BUCKET ?? "dentnord-media";
 let s3: S3Client | null = null;
 function r2() {
   s3 ??= new S3Client({
@@ -55,13 +57,13 @@ function r2() {
   return s3;
 }
 
-async function r2Keys(prefix: string) {
+async function r2Keys(prefix: string, bucket = Bucket) {
   if (!prefix.startsWith(R2_TEST_PREFIX)) throw new Error("E2E only reads under test/");
   const keys: string[] = [];
   let token: string | undefined;
   do {
     const res = await r2().send(
-      new ListObjectsV2Command({ Bucket, Prefix: prefix, ContinuationToken: token }),
+      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }),
     );
     keys.push(...(res.Contents ?? []).flatMap((o) => (o.Key ? [o.Key] : [])));
     token = res.IsTruncated ? res.NextContinuationToken : undefined;
@@ -88,15 +90,22 @@ async function r2Cleanup() {
     if (!res.IsTruncated || open.length === 0) break;
   }
   const keys = await r2Keys(R2_TEST_PREFIX);
+  await deleteKeys(Bucket, keys);
+  // Service videos uploaded by the specs (media bucket, test/services/…).
+  const videos = await r2Keys(R2_TEST_PREFIX, MediaBucket);
+  await deleteKeys(MediaBucket, videos);
+  return { objects: keys.length + videos.length, uploads };
+}
+
+async function deleteKeys(bucket: string, keys: string[]) {
   for (let i = 0; i < keys.length; i += 1000) {
     await r2().send(
       new DeleteObjectsCommand({
-        Bucket,
+        Bucket: bucket,
         Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })) },
       }),
     );
   }
-  return { objects: keys.length, uploads };
 }
 
 type CreateUserArgs = {
@@ -344,6 +353,18 @@ const ops = {
 
   async getService({ id }: { id: string }) {
     return db.service.findUnique({ where: { id }, select: { title: true, published: true } });
+  },
+
+  async serviceVideo({ id }: { id: string }) {
+    return db.service.findUnique({
+      where: { id },
+      select: { videoKey: true, videoContentType: true, videoSizeBytes: true, videoPosterId: true },
+    });
+  },
+
+  /** Keys in the media bucket under test/services/<serviceId>/ (the service's video uploads). */
+  async serviceVideoObjects({ serviceId }: { serviceId: string }) {
+    return r2Keys(`${R2_TEST_PREFIX}services/${serviceId}/`, MediaBucket);
   },
 
   /**

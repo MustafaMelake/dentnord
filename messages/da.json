@@ -1005,7 +1005,9 @@
     "processLabel": "Sådan foregår det",
     "priceOnRequest": "Pris efter aftale",
     "from": "Fra",
-    "free": "Uden beregning"
+    "free": "Uden beregning",
+    "playVideo": "Afspil video: {title}",
+    "video": "Video: {title}"
   },
   "aboutPage": {
     "doctorLabel": "Bag Dentnord",

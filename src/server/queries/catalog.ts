@@ -3,6 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { db } from "@/lib/db";
+import { mediaPublicUrl, mediaStorageStatus } from "@/lib/media-storage";
 import { TAGS } from "@/server/cache-tags";
 import { publicImageSelect, toPublicImage } from "@/server/queries/media";
 
@@ -26,9 +27,28 @@ export async function getPublishedServices() {
       currency: true,
       priceNote: true,
       image: { select: publicImageSelect },
+      videoKey: true,
+      videoContentType: true,
+      videoPoster: { select: publicImageSelect },
     },
   });
-  return rows.map(({ image, ...s }) => ({ ...s, image: image ? toPublicImage(image) : null }));
+  const videos = mediaStorageStatus().configured;
+  return rows.map(({ image, videoKey, videoContentType, videoPoster, ...s }) => {
+    const photo = image ? toPublicImage(image) : null;
+    return {
+      ...s,
+      image: photo,
+      // The public URL is derived from R2_MEDIA_PUBLIC_URL; poster: its own image, else the photo.
+      video:
+        videos && videoKey
+          ? {
+              url: mediaPublicUrl(videoKey),
+              contentType: videoContentType ?? "video/mp4",
+              poster: videoPoster ? toPublicImage(videoPoster) : photo,
+            }
+          : null,
+    };
+  });
 }
 
 export async function getActiveGuideTypes() {

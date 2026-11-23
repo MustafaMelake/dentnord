@@ -4,14 +4,19 @@ import { Suspense } from "react";
 
 import { StorageMediaLibrary } from "@/components/admin/storage-media-library";
 import { StorageOverviewPanel } from "@/components/admin/storage-overview";
+import { StorageVideoList } from "@/components/admin/storage-video-list";
 import { ShellPageHeader } from "@/components/shared/app-shell/app-shell";
 import { PageSkeleton } from "@/components/shared/app-shell/page-skeleton";
-import { getStorageOverview, listMediaWithUsage } from "@/server/queries/admin-storage";
+import {
+  getStorageOverview,
+  listMediaWithUsage,
+  listServiceVideos,
+} from "@/server/queries/admin-storage";
 
 export const metadata: Metadata = { title: "Storage" };
 
-// R2 usage (from the database) and the media library, where unused site images can be deleted.
-// Case files are read-only here.
+// R2 usage (from the database), the media library, where unused site images can be deleted, and the
+// service videos (managed in each service's editor). Case files are read-only here.
 export default async function AdminStoragePage() {
   const t = await getTranslations({ locale: "en", namespace: "admin.storage" });
   return (
@@ -23,6 +28,9 @@ export default async function AdminStoragePage() {
       <Suspense fallback={<PageSkeleton />}>
         <Media />
       </Suspense>
+      <Suspense fallback={<PageSkeleton />}>
+        <Videos />
+      </Suspense>
     </>
   );
 }
@@ -30,6 +38,10 @@ export default async function AdminStoragePage() {
 async function Overview() {
   // Both queries re-check the admin session.
   return <StorageOverviewPanel overview={await getStorageOverview()} />;
+}
+
+async function Videos() {
+  return <StorageVideoList items={await listServiceVideos()} />;
 }
 
 async function Media() {

@@ -94,6 +94,8 @@ const SLOT_LINKS: Record<string, string> = {
 
 export type MediaUsage =
   | { type: "service"; id: string; title: string; href: string }
+  /** The poster image of a service's video. */
+  | { type: "servicePoster"; id: string; title: string; href: string }
   | { type: "portfolio"; id: string; title: string; href: string }
   /** `slot` is a known slot, or "other" with the setting key and JSON path. */
   | { type: "setting"; slot: string; key: string; path: string; href: string };
@@ -105,7 +107,7 @@ export type MediaUsage =
  */
 export function findMediaUsages(input: {
   mediaIds: string[];
-  services: { id: string; title: string; imageId: string | null }[];
+  services: { id: string; title: string; imageId: string | null; videoPosterId?: string | null }[];
   portfolioImages: { mediaId: string; caseId: string; caseTitle: string }[];
   settings: { key: string; value: unknown }[];
 }): Map<string, MediaUsage[]> {
@@ -119,6 +121,13 @@ export function findMediaUsages(input: {
     if (s.imageId)
       add(s.imageId, {
         type: "service",
+        id: s.id,
+        title: s.title,
+        href: `/admin/services/${s.id}`,
+      });
+    if (s.videoPosterId)
+      add(s.videoPosterId, {
+        type: "servicePoster",
         id: s.id,
         title: s.title,
         href: `/admin/services/${s.id}`,

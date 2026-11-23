@@ -41,6 +41,8 @@ describe("content security policy", () => {
       `https://dentnord-media.${ACCOUNT}.eu.r2.cloudflarestorage.com`,
     ]);
     assert.deepEqual(csp.get("img-src"), ["'self'", "data:", "blob:", "https://media.dentnord.dk"]);
+    // Service videos stream from the media URL; nothing else may serve audio/video.
+    assert.deepEqual(csp.get("media-src"), ["'self'", "blob:", "https://media.dentnord.dk"]);
     assert.deepEqual(csp.get("worker-src"), ["'self'", "blob:"]);
     assert.ok(csp.get("script-src")?.includes("'wasm-unsafe-eval'"), "Draco needs WebAssembly");
     assert.ok(!csp.get("script-src")?.includes("'unsafe-eval'"), "no eval in production");
@@ -88,6 +90,7 @@ describe("content security policy", () => {
     );
     assert.deepEqual(csp.get("connect-src"), ["'self'", "blob:", "data:"]);
     assert.deepEqual(csp.get("img-src"), ["'self'", "data:", "blob:"]);
+    assert.deepEqual(csp.get("media-src"), ["'self'", "blob:"]);
   });
 });
 

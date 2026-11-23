@@ -95,6 +95,17 @@ export const createService = (slug: string, title: string) =>
 export const getService = (id: string) =>
   run<{ title: { da: string; en: string }; published: boolean } | null>("getService", { id });
 
+export const getServiceVideo = (id: string) =>
+  run<{
+    videoKey: string | null;
+    videoContentType: string | null;
+    videoSizeBytes: number | null;
+    videoPosterId: string | null;
+  } | null>("serviceVideo", { id });
+
+export const getServiceVideoObjects = (serviceId: string) =>
+  run<string[]>("serviceVideoObjects", { serviceId });
+
 export const createMedia = (uploaderEmail: string, alt: string) =>
   run<{ id: string; key: string }>("createMedia", { uploaderEmail, alt });
 export const mediaState = (id: string, key: string) =>

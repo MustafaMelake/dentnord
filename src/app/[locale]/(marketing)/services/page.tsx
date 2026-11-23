@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { PageCta } from "@/components/marketing/pages/page-cta";
+import { ServiceVideo } from "@/components/marketing/service-video";
 import { PageHero } from "@/components/marketing/pages/page-hero";
 import { Paragraphs } from "@/components/marketing/pages/paragraphs";
 import { Reveal, RevealItem } from "@/components/motion/reveal";
@@ -89,6 +90,7 @@ export default async function ServicesPage() {
               className="mt-12 grid gap-x-6 gap-y-14 sm:mt-16 md:grid-cols-2"
             >
               {services.map((s, i) => {
+                const title = localized(s.title, locale);
                 const summary = localized(s.summary, locale);
                 const note = localized(s.priceNote, locale);
                 const price =
@@ -106,11 +108,23 @@ export default async function ServicesPage() {
                       className="flex scroll-mt-28 flex-col gap-5"
                     >
                       <div className="relative aspect-[4/3] overflow-hidden rounded-media">
-                        <SiteImage
-                          image={s.image}
-                          locale={locale}
-                          sizes="(min-width: 768px) 50vw, 100vw"
-                        />
+                        {s.video ? (
+                          <ServiceVideo
+                            src={s.video.url}
+                            type={s.video.contentType}
+                            poster={s.video.poster}
+                            locale={locale}
+                            sizes="(min-width: 768px) 50vw, 100vw"
+                            playLabel={t("playVideo", { title })}
+                            videoLabel={t("video", { title })}
+                          />
+                        ) : (
+                          <SiteImage
+                            image={s.image}
+                            locale={locale}
+                            sizes="(min-width: 768px) 50vw, 100vw"
+                          />
+                        )}
                         {!s.image && (
                           <MissingMarker {...missingImage} className="absolute top-4 left-4 z-10" />
                         )}
@@ -121,7 +135,7 @@ export default async function ServicesPage() {
                           {String(services.length).padStart(2, "0")}
                         </span>
                         <h3 id={`service-${s.slug}`} className="text-display-sm text-ink">
-                          {localized(s.title, locale)}
+                          {title}
                         </h3>
                         {summary && <p className="max-w-[52ch] text-ink-muted">{summary}</p>}
                         <p className="flex flex-wrap items-baseline gap-x-2 border-t border-line pt-4 text-ink">

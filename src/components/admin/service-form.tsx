@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { useState, useTransition } from "react";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { formatKronerInput } from "@/lib/price";
@@ -23,6 +23,7 @@ import {
 } from "./form-kit";
 import { FormSection } from "./form-section";
 import { ImageField } from "./image-picker";
+import { VideoField, type AdminServiceVideo } from "./video-field";
 
 export type ServiceFormValues = {
   id: string | null;
@@ -34,6 +35,8 @@ export type ServiceFormValues = {
   priceNote: Bilingual;
   published: boolean;
   image: PublicImage | null;
+  video: AdminServiceVideo | null;
+  videoPoster: PublicImage | null;
 };
 
 export function ServiceForm({
@@ -48,6 +51,7 @@ export function ServiceForm({
   const router = useRouter();
   const errorToast = useActionErrorToast();
   const [saving, startTransition] = useTransition();
+  const [uploading, setUploading] = useState(false);
 
   const form = useForm<ServiceInput>({
     resolver: zodResolver(serviceSchema, undefined, { raw: true }),
@@ -63,13 +67,19 @@ export function ServiceForm({
       },
       priceNote: service.priceNote,
       imageId: service.image?.id ?? null,
+      video: service.video ? { key: service.video.key, token: null } : null,
+      videoPosterId: service.videoPoster?.id ?? null,
       published: service.published,
     },
   });
   const dirty = form.formState.isDirty;
-  useUnsavedChangesWarning(dirty);
+  const hasVideo = !!useWatch({ control: form.control, name: "video" });
+  // Leaving mid-upload loses the upload, so it warns like unsaved changes do.
+  useUnsavedChangesWarning(dirty || uploading);
 
-  const onSubmit = form.handleSubmit((values) =>
+  const onSubmit = form.handleSubmit((values) => {
+    // The Save button is disabled while a video uploads; this also covers Enter in a text field.
+    if (uploading) return;
     startTransition(async () => {
       const result = await saveService({ id: service.id, ...values }).catch(() => null);
       if (!result?.ok) {
@@ -77,12 +87,18 @@ export function ServiceForm({
         errorToast(result?.error ?? "generic");
         return;
       }
-      form.reset(values);
+      // The video is on the service now: its upload token has done its job.
+      form.reset({
+        ...values,
+        video: values.video ? { key: values.video.key, token: null } : null,
+        // Saved without a video, the poster is cleared too (saveService).
+        videoPosterId: values.video ? values.videoPosterId : null,
+      });
       toast.success(tForm("saved"));
       if (!service.id) router.replace(`/admin/services/${result.data.id}`);
       else router.refresh();
-    }),
-  );
+    });
+  });
 
   return (
     <FormProvider {...form}>
@@ -122,6 +138,23 @@ export function ServiceForm({
             configured={mediaConfigured}
           />
         </FormSection>
+        <FormSection title={t("sectionVideo")} description={t("videoDescription")}>
+          <VideoField
+            serviceId={service.id}
+            initial={service.video}
+            configured={mediaConfigured}
+            onUploadingChange={setUploading}
+          />
+          {hasVideo && (
+            <ImageField<ServiceInput>
+              name="videoPosterId"
+              label={t("videoPoster")}
+              hint={t("videoPosterHint")}
+              initial={service.videoPoster}
+              configured={mediaConfigured}
+            />
+          )}
+        </FormSection>
         <FormSection title={t("sectionVisibility")}>
           <SwitchField<ServiceInput>
             name="published"
@@ -129,7 +162,12 @@ export function ServiceForm({
             description={t("publishedHint")}
           />
         </FormSection>
-        <SaveBar dirty={dirty} saving={saving} label={service.id ? undefined : t("create")} />
+        <SaveBar
+          dirty={dirty}
+          saving={saving}
+          busy={uploading ? t("video.waitForUpload") : undefined}
+          label={service.id ? undefined : t("create")}
+        />
       </form>
     </FormProvider>
   );

@@ -139,11 +139,13 @@ function UsageLink({ usage }: { usage: MediaUsage }) {
   const label =
     usage.type === "service"
       ? t("service", { title: usage.title })
-      : usage.type === "portfolio"
-        ? t("portfolio", { title: usage.title })
-        : usage.slot === "other"
-          ? t("other", { key: usage.key, path: usage.path })
-          : t(`slots.${usage.slot}` as never);
+      : usage.type === "servicePoster"
+        ? t("servicePoster", { title: usage.title })
+        : usage.type === "portfolio"
+          ? t("portfolio", { title: usage.title })
+          : usage.slot === "other"
+            ? t("other", { key: usage.key, path: usage.path })
+            : t(`slots.${usage.slot}` as never);
   return (
     <NextLink href={usage.href} className="text-brand-deep underline-offset-4 hover:underline">
       {label}

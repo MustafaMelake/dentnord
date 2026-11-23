@@ -8,6 +8,7 @@ import {
   type StaleDraft,
   type StaleUpload,
 } from "../../src/lib/storage-cleanup";
+import type { StoredVideoObject } from "../../src/lib/service-video";
 import {
   canOpenDraft,
   cleanupCutoffs,
@@ -63,6 +64,8 @@ function fakeStore({
   files = [] as FakeFile[],
   drafts = [] as FakeDraft[],
   draftFiles = {} as Record<string, StaleDraft["files"]>,
+  videos = [] as StoredVideoObject[],
+  serviceVideoKeys = [] as string[],
   r2Down = false,
 } = {}) {
   const log: string[] = [];
@@ -105,8 +108,22 @@ function fakeStore({
       log.push(`audit DRAFT_EXPIRED ${draft.id}`);
       return true;
     },
+    async listVideoObjects() {
+      return videos.map((v) => ({ ...v }));
+    },
+    async referencedVideoKeys(keys) {
+      return new Set(keys.filter((k) => serviceVideoKeys.includes(k)));
+    },
+    async deleteVideoObject(key) {
+      if (r2Down) throw new Error("R2 down");
+      log.push(`r2 delete video ${key}`);
+      videos.splice(
+        videos.findIndex((v) => v.key === key),
+        1,
+      );
+    },
   };
-  return { store, log, files, drafts };
+  return { store, log, files, drafts, videos };
 }
 
 const upload = (id: string, createdAt: Date, status = "UPLOADING"): FakeFile => ({
@@ -121,7 +138,45 @@ const upload = (id: string, createdAt: Date, status = "UPLOADING"): FakeFile => 
   inR2: true,
 });
 
+const video = (key: string, lastModified: Date): StoredVideoObject => ({
+  key,
+  lastModified,
+  sizeBytes: 5_000_000,
+});
+
 describe("storage cleanup job", () => {
+  it("deletes service videos no service uses once they are older than 24 h", async () => {
+    const { store, log, videos } = fakeStore({
+      videos: [
+        video("services/s1/video-live.mp4", ago(30 * DAY)), // on a service: kept
+        video("services/new/video-abandoned.mp4", ago(25 * HOUR)), // never saved: deleted
+        video("services/s1/video-replaced.webm", ago(3 * DAY)), // old delete failed: deleted
+        video("services/s2/video-fresh.mp4", ago(2 * HOUR)), // may still be saved: kept
+      ],
+      serviceVideoKeys: ["services/s1/video-live.mp4"],
+    });
+    const result = await runStorageCleanup(store, NOW);
+    assert.equal(result.orphanVideosDeleted, 2);
+    assert.deepEqual(log, [
+      "r2 delete video services/new/video-abandoned.mp4",
+      "r2 delete video services/s1/video-replaced.webm",
+    ]);
+    assert.deepEqual(
+      videos.map((v) => v.key),
+      ["services/s1/video-live.mp4", "services/s2/video-fresh.mp4"],
+    );
+  });
+
+  it("deletes at most `batch` orphan videos per run", async () => {
+    const { store } = fakeStore({
+      videos: Array.from({ length: 5 }, (_, i) =>
+        video(`services/new/video-${i}.mp4`, ago(2 * DAY)),
+      ),
+    });
+    const result = await runStorageCleanup(store, NOW, { batch: 2 });
+    assert.equal(result.orphanVideosDeleted, 2);
+  });
+
   it("aborts uploads stuck for more than 24 h and leaves newer or finished ones alone", async () => {
     const { store, log, files } = fakeStore({
       files: [
@@ -207,19 +262,22 @@ describe("storage cleanup job", () => {
 
   it("keeps rows when R2 fails, counts the failures and goes on", async () => {
     const errors: unknown[] = [];
-    const { store, files, drafts } = fakeStore({
+    const { store, files, drafts, videos } = fakeStore({
       r2Down: true,
       files: [upload("a", ago(2 * DAY)), upload("b", ago(2 * DAY))],
       drafts: [{ id: "x", dentistId: "d", lastActivity: ago(100 * DAY), deleted: false }],
+      videos: [video("services/new/video-1.mp4", ago(2 * DAY))],
     });
     const result = await runStorageCleanup(store, NOW, { onError: (e) => errors.push(e) });
     assert.deepEqual(result, {
       uploadsExpired: 0,
       draftsDeleted: 0,
       bytesFreed: BigInt(0),
-      failures: 3,
+      orphanVideosDeleted: 0,
+      failures: 4,
     });
-    assert.equal(errors.length, 3);
+    assert.equal(errors.length, 4);
+    assert.equal(videos.length, 1);
     assert.ok(
       files.every((f) => f.status === "UPLOADING"),
       "retried next night",

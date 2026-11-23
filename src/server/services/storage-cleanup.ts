@@ -8,6 +8,7 @@ import {
   type StaleDraft,
   type StaleUpload,
 } from "@/lib/storage-cleanup";
+import { deleteMedia, listServiceVideoObjects, mediaStorageStatus } from "@/lib/media-storage";
 import { abortMultipartUpload, caseStorageConfigured } from "@/lib/storage";
 import { removeCaseObjects } from "@/server/services/case-storage";
 
@@ -116,6 +117,21 @@ const store: CleanupStore = {
       });
       return true;
     }),
+
+  listVideoObjects: async () => (mediaStorageStatus().configured ? listServiceVideoObjects() : []),
+
+  async referencedVideoKeys(keys) {
+    if (keys.length === 0) return new Set();
+    const rows = await db.service.findMany({
+      where: { videoKey: { in: keys } },
+      select: { videoKey: true },
+    });
+    return new Set(rows.map((r) => r.videoKey).filter((k): k is string => !!k));
+  },
+
+  async deleteVideoObject(key) {
+    await deleteMedia(key);
+  },
 };
 
 export function cleanUpStorage(now = new Date()) {

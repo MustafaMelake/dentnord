@@ -20,7 +20,8 @@ export type SecurityHeaderInput = {
   r2Jurisdiction?: R2Jurisdiction;
   /** Buckets the browser talks to directly (cases: parts + 3D viewer GETs; media: admin image PUT). */
   r2Buckets?: string[];
-  /** R2_MEDIA_PUBLIC_URL: public site images (normally through /_next/image, but allowed directly). */
+  /** R2_MEDIA_PUBLIC_URL: public site images (normally through /_next/image, but allowed directly)
+   * and service videos (media-src). */
   mediaPublicUrl?: string;
   /** Vercel preview deployments load the Vercel toolbar (comments) from vercel.live. */
   vercelPreview?: boolean;
@@ -88,6 +89,9 @@ export function contentSecurityPolicy(input: SecurityHeaderInput) {
       ...(media ? [media] : []),
       ...(vercel ? ["https://vercel.live", "https://vercel.com"] : []),
     ],
+    // Service videos play straight from the public media URL; blob: is the admin's local preview
+    // of a video it just uploaded.
+    "media-src": ["'self'", "blob:", ...(media ? [media] : [])],
     "font-src": ["'self'", ...(vercel ? ["https://vercel.live", "https://assets.vercel.com"] : [])],
     // R2: multipart part PUTs, the admin's image PUT and the 3D viewer's signed GETs.
     // blob:/data: three.js loaders fetch embedded GLB buffers and textures through these.

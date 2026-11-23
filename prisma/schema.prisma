@@ -28,30 +28,30 @@ enum DentistStatus {
 }
 
 model User {
-  id              String        @id
-  name            String
-  email           String        @unique
-  emailVerified   Boolean       @default(false)
-  image           String?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  role            Role          @default(DENTIST)
-  dentistStatus   DentistStatus @default(PENDING)
-  clinicName      String?
-  phone           String?
-  country         String?
-  address         String?
+  id               String        @id
+  name             String
+  email            String        @unique
+  emailVerified    Boolean       @default(false)
+  image            String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  role             Role          @default(DENTIST)
+  dentistStatus    DentistStatus @default(PENDING)
+  clinicName       String?
+  phone            String?
+  country          String?
+  address          String?
   /// CVR (Denmark) or VAT number. Optional.
-  cvr             String?
-  preferredLocale String        @default("da")
+  cvr              String?
+  preferredLocale  String        @default("da")
   /// When the dentist accepted the Terms and the Privacy policy at sign-up.
-  termsAcceptedAt DateTime?
+  termsAcceptedAt  DateTime?
   /// Last approve / reject / re-activate by an admin.
-  reviewedAt      DateTime?
+  reviewedAt       DateTime?
   /// Reason given when the account was rejected (also sent in the email). Cleared on re-activation.
-  rejectionReason String?
+  rejectionReason  String?
   /// Better Auth twoFactor plugin: TOTP verified and active. Required for ADMIN.
-  twoFactorEnabled Boolean @default(false)
+  twoFactorEnabled Boolean       @default(false)
 
   sessions      Session[]
   accounts      Account[]
@@ -461,32 +461,42 @@ model EmailLog {
 // ──────────────────────────── Editable catalogs ────────────────────────────
 
 model Service {
-  id          String      @id @default(cuid())
-  slug        String      @unique
+  id               String      @id @default(cuid())
+  slug             String      @unique
   /// { da, en }
-  title       Json
+  title            Json
   /// { da, en }
-  summary     Json?
+  summary          Json?
   /// { da, en }
-  description Json?
+  description      Json?
   /// Minor units (øre). Null = "price on request".
-  priceAmount Int?
+  priceAmount      Int?
   /// Show the price as "from <price>".
-  priceFrom   Boolean     @default(false)
-  currency    String      @default("DKK")
+  priceFrom        Boolean     @default(false)
+  currency         String      @default("DKK")
   /// { da, en } e.g. "per guide", "excl. VAT"
-  priceNote   Json?
+  priceNote        Json?
   /// lucide-react icon name
-  icon        String?
-  imageId     String?
-  image       MediaAsset? @relation(fields: [imageId], references: [id], onDelete: SetNull)
-  published   Boolean     @default(true)
-  sortOrder   Int         @default(0)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  icon             String?
+  imageId          String?
+  image            MediaAsset? @relation("ServiceImage", fields: [imageId], references: [id], onDelete: SetNull)
+  /// Optional video in the public media bucket (R2_MEDIA_BUCKET), uploaded straight from the admin's
+  /// browser (lib/service-video.ts). Key: [R2_KEY_PREFIX]services/<serviceId|new>/video-<uuid>.<ext>.
+  /// The public URL is R2_MEDIA_PUBLIC_URL + key, derived when read (not stored).
+  videoKey         String?     @unique
+  videoContentType String?
+  videoSizeBytes   Int?
+  /// Shown before the video plays. Null = the service image (if any).
+  videoPosterId    String?
+  videoPoster      MediaAsset? @relation("ServiceVideoPoster", fields: [videoPosterId], references: [id], onDelete: SetNull)
+  published        Boolean     @default(true)
+  sortOrder        Int         @default(0)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
 
   @@index([published, sortOrder])
   @@index([imageId])
+  @@index([videoPosterId])
   @@map("service")
 }
 
@@ -626,7 +636,8 @@ model MediaAsset {
   uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
 
-  services        Service[]
+  services        Service[]        @relation("ServiceImage")
+  servicePosters  Service[]        @relation("ServiceVideoPoster")
   portfolioImages PortfolioImage[]
 
   @@index([createdAt(sort: Desc)])

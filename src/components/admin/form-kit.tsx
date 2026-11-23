@@ -480,11 +480,14 @@ function findNestedError(
 export function SaveBar({
   dirty,
   saving,
+  busy,
   label,
   extra,
 }: {
   dirty: boolean;
   saving: boolean;
+  /** Why saving has to wait (e.g. a file still uploading): disables the button and says so. */
+  busy?: string;
   label?: string;
   extra?: ReactNode;
 }) {
@@ -492,11 +495,11 @@ export function SaveBar({
   return (
     <div className="sticky bottom-0 z-20 -mx-4 mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        {dirty ? t("unsaved") : t("allSaved")}
+        {busy ?? (dirty ? t("unsaved") : t("allSaved"))}
       </p>
       <div className="flex items-center gap-2">
         {extra}
-        <Button type="submit" disabled={saving || !dirty}>
+        <Button type="submit" disabled={saving || !dirty || !!busy}>
           {saving ? t("saving") : (label ?? t("save"))}
         </Button>
       </div>

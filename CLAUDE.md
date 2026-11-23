@@ -252,7 +252,7 @@ prisma/schema.prisma, seed.ts
   counted by the checklist until edited.
 - Testimonials: publishing needs consent (form, action and a DB `CHECK` constraint).
 - **Storage** (`/admin/storage`, `server/queries/admin-storage.ts`, math in `lib/storage-usage.ts`):
-  usage from the DB (COMPLETE `CaseFile` sizes, `MediaAsset` sizes; no bucket listing) against R2's
+  usage from the DB (COMPLETE `CaseFile` sizes, `MediaAsset` sizes, service video sizes; no bucket listing) against R2's
   10 GB free allowance, case files per dentist against the 50 GB cap (read-only), and the media
   library. "Used" = `findMediaUsages`: service images, portfolio images, and **any string in any
   SiteSetting JSON equal to the media id** (so a new image slot is covered automatically; add a label
@@ -267,6 +267,18 @@ prisma/schema.prisma, seed.ts
   token, and records a `MediaAsset` (alt text in da + en required). Without real R2 credentials or a
   public URL (`lib/r2.ts`, `lib/media-storage.ts`), the picker shows "Image uploads not configured".
   Case files stay in the private `R2_CASES_BUCKET` (`lib/storage.ts`).
+- **Service videos** (one optional video per service + optional poster image, falling back to the
+  service photo): columns on `Service` (`videoKey` unique, `videoContentType`, `videoSizeBytes`,
+  `videoPosterId`), object in the media bucket at `[R2_KEY_PREFIX]services/<id|new>/video-<uuid>.<mp4|webm>`,
+  public URL derived from `R2_MEDIA_PUBLIC_URL` when read. `createServiceVideoUpload` (admin) signs a
+  single PUT (type + length; mp4/webm ≤ 200 MB, `lib/service-video.ts`) and an HMAC token bound to the
+  service; the form holds `{ key, token }` and `saveService` → `resolveVideoChange`
+  (`server/services/service-video.ts`) verifies token + HEAD before writing. Replaced/removed videos and
+  a deleted service's video are deleted from R2 **after** the commit (best effort); the nightly cleanup
+  deletes any object under `services/` no service references once it is 24 h old (tokens live 12 h).
+  Public: `components/marketing/service-video.tsx` renders only the poster until play (no `<video>`
+  element, zero video bytes), then `<video controls playsInline preload="metadata">`. CSP `media-src`
+  allows the media URL (+ `blob:` for the admin preview).
 
 ## Cases & uploads
 
@@ -326,7 +338,8 @@ prisma/schema.prisma, seed.ts
   `Authorization: Bearer <CRON_SECRET>` (unset secret = 503, job off). Uploads unfinished 24 h after
   registration → multipart aborted, file FAILED + `FILE_FAILED` event (actorId null). Drafts without
   activity for 60 days (no edit, file or event by a person) → R2 objects, then the row, + `DRAFT_EXPIRED`
-  audit entry. R2 first; every write re-checks the row is still stale. At most 100 of each per run.
+  audit entry. Service videos no service references, older than 24 h → deleted from the media bucket.
+  R2 first; every write re-checks the row is still stale. At most 100 of each per run.
 - `R2_KEY_PREFIX` (default empty) prefixes every case key; E2E runs use `test/` and the teardown deletes
   everything under it (`tests/e2e/support/db-cli.ts`). E2E contexts add `x-forwarded-for` only to
   localhost requests: on R2 requests it would fail CORS.

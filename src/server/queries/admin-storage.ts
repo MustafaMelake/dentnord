@@ -1,7 +1,7 @@
 import "server-only";
 
 import { db } from "@/lib/db";
-import { mediaStorageStatus } from "@/lib/media-storage";
+import { mediaPublicUrl, mediaStorageStatus } from "@/lib/media-storage";
 import {
   buildDentistUsage,
   findMediaUsages,
@@ -20,18 +20,25 @@ type Client = Pick<typeof db, "service" | "portfolioImage" | "siteSetting">;
 export type StorageOverview = {
   cases: { bytes: number; files: number };
   media: { bytes: number; files: number };
+  /** Service videos (public media bucket, one per service at most). */
+  videos: { bytes: number; files: number };
   dentists: DentistUsageRow[];
 };
 
 export async function getStorageOverview(): Promise<StorageOverview> {
   await requireAdmin();
-  const [cases, media, byCase, quota] = await Promise.all([
+  const [cases, media, videos, byCase, quota] = await Promise.all([
     db.caseFile.aggregate({
       where: { uploadStatus: "COMPLETE" },
       _sum: { sizeBytes: true },
       _count: { _all: true },
     }),
     db.mediaAsset.aggregate({ _sum: { sizeBytes: true }, _count: { _all: true } }),
+    db.service.aggregate({
+      where: { videoKey: { not: null } },
+      _sum: { videoSizeBytes: true },
+      _count: { _all: true },
+    }),
     db.caseFile.groupBy({
       by: ["caseId"],
       where: { uploadStatus: "COMPLETE" },
@@ -61,6 +68,7 @@ export async function getStorageOverview(): Promise<StorageOverview> {
   return {
     cases: { bytes: Number(cases._sum.sizeBytes ?? 0), files: cases._count._all },
     media: { bytes: media._sum.sizeBytes ?? 0, files: media._count._all },
+    videos: { bytes: videos._sum.videoSizeBytes ?? 0, files: videos._count._all },
     dentists: buildDentistUsage({
       byCase: byCase.map((c) => ({
         caseId: c.caseId,
@@ -82,8 +90,8 @@ export async function getStorageOverview(): Promise<StorageOverview> {
 export async function mediaUsages(mediaIds: string[], client: Client = db) {
   const [services, portfolioImages, settings] = await Promise.all([
     client.service.findMany({
-      where: { imageId: { in: mediaIds } },
-      select: { id: true, title: true, imageId: true },
+      where: { OR: [{ imageId: { in: mediaIds } }, { videoPosterId: { in: mediaIds } }] },
+      select: { id: true, title: true, imageId: true, videoPosterId: true },
     }),
     client.portfolioImage.findMany({
       where: { mediaId: { in: mediaIds } },
@@ -98,6 +106,7 @@ export async function mediaUsages(mediaIds: string[], client: Client = db) {
       id: s.id,
       title: toBilingual(s.title).en,
       imageId: s.imageId,
+      videoPosterId: s.videoPosterId,
     })),
     portfolioImages: portfolioImages.map((p) => ({
       mediaId: p.mediaId,
@@ -118,6 +127,48 @@ export type MediaLibraryItem = {
   createdAt: string;
   usages: MediaUsage[];
 };
+
+export type ServiceVideoItem = {
+  serviceId: string;
+  title: string;
+  published: boolean;
+  url: string | null;
+  contentType: string;
+  sizeBytes: number;
+  hasPoster: boolean;
+  updatedAt: string;
+};
+
+/** /admin/storage: every service video. Each belongs to one service and is managed in its editor. */
+export async function listServiceVideos(): Promise<ServiceVideoItem[]> {
+  await requireAdmin();
+  const rows = await db.service.findMany({
+    where: { videoKey: { not: null } },
+    orderBy: [{ videoSizeBytes: "desc" }, { sortOrder: "asc" }],
+    select: {
+      id: true,
+      title: true,
+      published: true,
+      videoKey: true,
+      videoContentType: true,
+      videoSizeBytes: true,
+      videoPosterId: true,
+      imageId: true,
+      updatedAt: true,
+    },
+  });
+  const configured = mediaStorageStatus().configured;
+  return rows.map((r) => ({
+    serviceId: r.id,
+    title: toBilingual(r.title).en || toBilingual(r.title).da,
+    published: r.published,
+    url: configured && r.videoKey ? mediaPublicUrl(r.videoKey) : null,
+    contentType: r.videoContentType ?? "",
+    sizeBytes: r.videoSizeBytes ?? 0,
+    hasPoster: !!(r.videoPosterId ?? r.imageId),
+    updatedAt: r.updatedAt.toISOString(),
+  }));
+}
 
 export async function listMediaWithUsage(): Promise<{
   configured: boolean;

@@ -100,24 +100,29 @@ rule (the JSON below is what the app needs at minimum: `PUT` for uploads, `GET` 
 ]
 ```
 
-**`dentnord-media`** (public; the admin's image upload is a presigned PUT):
+**`dentnord-media`** (public; the admin's image and service-video uploads are presigned PUTs
+that send only `Content-Type`; the site plays videos from the public URL):
 
 ```json
 [
   {
     "AllowedOrigins": ["https://dentnord.dk", "https://www.dentnord.dk"],
-    "AllowedMethods": ["PUT"],
-    "AllowedHeaders": ["*"],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["content-type"],
+    "ExposeHeaders": ["ETag"],
     "MaxAgeSeconds": 3600
   }
 ]
 ```
 
-- [ ] Test: upload a case file in the portal, open a plan in the 3D viewer, upload an image in the admin.
+- [ ] Test: upload a case file in the portal, open a plan in the 3D viewer, upload an image and a
+      service video in the admin, and play the video on /services.
 
 ## 4. Public media URL (optional custom domain)
 
-The media bucket is served from its `r2.dev` URL today. For a stable, branded URL:
+The media bucket is served from its `r2.dev` URL today. `r2.dev` is rate-limited and meant for
+development, not production traffic, which matters once service videos are served from it. For a
+stable, branded URL with Cloudflare's caching:
 
 - [ ] Cloudflare → R2 → `dentnord-media` → Settings → Custom Domains: connect `media.dentnord.dk`
       (the DNS zone must be on Cloudflare for this).
@@ -128,6 +133,8 @@ The media bucket is served from its `r2.dev` URL today. For a stable, branded UR
   ```sql
   UPDATE "media_asset" SET "url" = 'https://media.dentnord.dk/' || "key";
   ```
+
+  Service videos need no rewrite: their URL is built from `R2_MEDIA_PUBLIC_URL` when the page renders.
 
 - [ ] Only then disable the bucket's `r2.dev` access.
 

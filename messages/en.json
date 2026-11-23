@@ -552,7 +552,13 @@
       "imageType": "Use a JPG, PNG, WebP or AVIF image.",
       "imageTooLarge": "Images can be at most 10 MB.",
       "duplicateSystem": "This brand and line already exist.",
-      "imageRejected": "The uploaded file wasn't accepted. Try again with a JPG, PNG, WebP or AVIF under 10 MB."
+      "imageRejected": "The uploaded file wasn't accepted. Try again with a JPG, PNG, WebP or AVIF under 10 MB.",
+      "videoType": "Use an MP4 (H.264) or WebM video. Export it as MP4 (H.264), 1080p at most.",
+      "videoTooLarge": "Videos can be at most 200 MB. Export it as MP4 (H.264), 1080p at most.",
+      "videoChanged": "The video was changed in another window. Reload the page and try again.",
+      "videoExpired": "This upload has expired. Upload the video again.",
+      "videoMissing": "The uploaded video wasn't found in storage. Upload it again.",
+      "videoRejected": "The uploaded file wasn't accepted. Upload an MP4 (H.264) or WebM video of at most 200 MB."
     },
     "errors": {
       "invalid": "Some values aren't valid. Check the highlighted fields.",
@@ -660,6 +666,29 @@
       "priceNoteHint": "E.g. “excl. VAT” or “per guide”.",
       "sectionImage": "Image",
       "image": "Photo",
+      "sectionVideo": "Video",
+      "videoDescription": "Optional. Shown on the services page in place of the photo; visitors download nothing until they press play.",
+      "videoPoster": "Poster image",
+      "videoPosterHint": "Shown before the video plays. Without one, the service photo is used.",
+      "video": {
+        "label": "Service video",
+        "none": "No video. The services page shows the photo.",
+        "notConfigured": "Video uploads not configured.",
+        "upload": "Upload video",
+        "replace": "Replace video",
+        "remove": "Remove video",
+        "cancel": "Cancel upload",
+        "file": "Video file",
+        "preview": "Video preview",
+        "progress": "Upload progress",
+        "uploading": "Uploading… {percent}%",
+        "notSavedYet": "not saved yet",
+        "waitForUpload": "Wait for the video upload to finish…",
+        "hint": "MP4 (H.264) or WebM, at most {max}. Export at 1080p at most. The old video is deleted from storage when you save.",
+        "errorType": "“{name}” isn't an MP4 or WebM video. Export it as MP4 (H.264), 1080p at most, and upload that file.",
+        "errorSize": "This video is {size}; the limit is {max}. Export it as MP4 (H.264), 1080p at most, to make it smaller.",
+        "errorUpload": "The upload failed. Check your connection and try again."
+      },
       "sectionVisibility": "Visibility",
       "publishedHint": "Shown on the website.",
       "create": "Create service"
@@ -1268,6 +1297,18 @@
         "label": "Site images (public)",
         "detail": "{count, plural, one {# image} other {# images}}"
       },
+      "videos": {
+        "label": "Service videos (public)",
+        "detail": "{count, plural, one {# video} other {# videos}}",
+        "heading": "Service videos",
+        "intro": "{count, plural, =0 {No videos} one {# video} other {# videos}} ({size}). Each belongs to one service: replace or remove it in the service's editor, which also deletes the file. Uploads that were never saved are deleted automatically after a day.",
+        "empty": "No service videos yet.",
+        "untitled": "(untitled service)",
+        "withPoster": "with poster",
+        "noPoster": "no poster (neutral background)",
+        "unpublished": "Not published",
+        "open": "Open file"
+      },
       "allowance": {
         "title": "Cloudflare R2 free allowance",
         "value": "{used} of {limit} ({percent}%)",
@@ -1306,6 +1347,7 @@
         "deleted": "Image deleted.",
         "usage": {
           "service": "Service: {title}",
+          "servicePoster": "Service video poster: {title}",
           "portfolio": "Portfolio case: {title}",
           "other": "Setting “{key}” ({path})",
           "slots": {
@@ -1968,7 +2010,9 @@
     "processLabel": "How it works",
     "priceOnRequest": "Price on request",
     "from": "From",
-    "free": "Free of charge"
+    "free": "Free of charge",
+    "playVideo": "Play video: {title}",
+    "video": "Video: {title}"
   },
   "aboutPage": {
     "doctorLabel": "Behind Dentnord",

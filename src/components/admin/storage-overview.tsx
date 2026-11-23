@@ -11,8 +11,8 @@ import type { StorageOverview } from "@/server/queries/admin-storage";
 
 export async function StorageOverviewPanel({ overview }: { overview: StorageOverview }) {
   const t = await getTranslations({ locale: "en", namespace: "admin.storage" });
-  const { cases, media, dentists } = overview;
-  const total = cases.bytes + media.bytes;
+  const { cases, media, videos, dentists } = overview;
+  const total = cases.bytes + media.bytes + videos.bytes;
   const share = usageShare(total, R2_FREE_TIER_BYTES);
   const allowance = t("allowance.value", {
     used: formatBytes(total),
@@ -26,7 +26,7 @@ export async function StorageOverviewPanel({ overview }: { overview: StorageOver
         <h2 id="storage-usage-heading" className="font-mono text-label text-ink-muted">
           {t("usageHeading")}
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Stat
             id="cases"
             label={t("cases.label")}
@@ -40,6 +40,13 @@ export async function StorageOverviewPanel({ overview }: { overview: StorageOver
             value={formatBytes(media.bytes)}
             detail={t("media.detail", { count: media.files })}
             swatch="bg-brand-soft"
+          />
+          <Stat
+            id="videos"
+            label={t("videos.label")}
+            value={formatBytes(videos.bytes)}
+            detail={t("videos.detail", { count: videos.files })}
+            swatch="bg-brand-deep"
           />
         </div>
 
@@ -67,6 +74,10 @@ export async function StorageOverviewPanel({ overview }: { overview: StorageOver
             <span
               className="h-full bg-brand-soft"
               style={{ width: `${usageShare(media.bytes, R2_FREE_TIER_BYTES).ratio * 100}%` }}
+            />
+            <span
+              className="h-full bg-brand-deep"
+              style={{ width: `${usageShare(videos.bytes, R2_FREE_TIER_BYTES).ratio * 100}%` }}
             />
           </div>
           <p className={cn("text-sm", share.over ? "text-destructive" : "text-ink-muted")}>

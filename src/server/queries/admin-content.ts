@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { looksLikeExample } from "@/lib/content-fields";
 import { db } from "@/lib/db";
 import { toBilingual } from "@/lib/validation/admin";
-import { mediaStorageStatus } from "@/lib/media-storage";
+import { mediaPublicUrl, mediaStorageStatus } from "@/lib/media-storage";
 import { publicImageSelect, toPublicImage } from "@/server/queries/media";
 import { requireAdmin } from "@/server/queries/session";
 
@@ -60,9 +60,14 @@ export async function getAdminService(id: string) {
       priceNote: true,
       published: true,
       image: { select: publicImageSelect },
+      videoKey: true,
+      videoContentType: true,
+      videoSizeBytes: true,
+      videoPoster: { select: publicImageSelect },
     },
   });
   if (!s) notFound();
+  const media = mediaStorageStatus();
   return {
     id: s.id,
     title: toBilingual(s.title),
@@ -73,6 +78,15 @@ export async function getAdminService(id: string) {
     priceNote: toBilingual(s.priceNote),
     published: s.published,
     image: s.image ? toPublicImage(s.image) : null,
+    video: s.videoKey
+      ? {
+          key: s.videoKey,
+          url: media.configured ? mediaPublicUrl(s.videoKey) : null,
+          contentType: s.videoContentType ?? "",
+          sizeBytes: s.videoSizeBytes ?? 0,
+        }
+      : null,
+    videoPoster: s.videoPoster ? toPublicImage(s.videoPoster) : null,
     isExample: looksLikeExample(s.summary, s.description),
   };
 }
