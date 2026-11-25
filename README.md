@@ -1,4 +1,4 @@
-# Dentnord
+# Dentnord 
 
 Website, dentist portal and admin dashboard for **Dentnord**: Dr. Hossam's practice in Denmark, which
 designs and manufactures **surgical guides for dental implants**. The users are **dentists, not
