@@ -4,6 +4,9 @@
  *
  *   NEON_BRANCH=portfolio-demo DATABASE_URL=... DEMO_ADMIN_PASSWORD=... pnpm tsx prisma/seed-portfolio-demo.ts
  *
+ * The demo admin (lab@demo.dentnord.test) and the first demo dentist (mette.lindqvist@demo.dentnord.test)
+ * can sign in with DEMO_ADMIN_PASSWORD, so both the lab dashboard and the dentist portal can be shown.
+ *
  * Refuses to run unless NEON_BRANCH starts with "portfolio-demo", so it can never touch production
  * or dev. Every person, clinic and case here is made up. Re-running wipes the previous demo rows.
  */
@@ -146,6 +149,10 @@ async function main() {
         reviewedAt: d.status === "PENDING" ? null : ago(118 - i * 9),
         rejectionReason: d.status === "REJECTED" ? "We could not verify the clinic's registration." : null,
         createdAt: ago(120 - i * 9),
+        // The first dentist can sign in, to photograph the dentist portal.
+        ...(i === 0
+          ? { accounts: { create: { id: id(), accountId: uid, providerId: "credential", password: await hashPassword(adminPassword!) } } }
+          : {}),
       },
     });
   }
