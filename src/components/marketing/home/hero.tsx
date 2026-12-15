@@ -1,12 +1,14 @@
 import { getTranslations } from "next-intl/server";
 
 import { FadeIn } from "@/components/motion/fade-in";
+import { ScrollDrift } from "@/components/motion/scroll-drift";
 import { SplitText } from "@/components/motion/split-text";
 import { ArrowCircle, ButtonLink } from "@/components/shared/button";
 import { Chip } from "@/components/shared/chip";
 import { Container } from "@/components/shared/container";
 import { Missing } from "@/components/shared/missing";
 import { SiteImage } from "@/components/shared/site-image";
+import { ImplantHero } from "@/components/three/implant-hero";
 import { Link } from "@/i18n/navigation";
 import { fillPlaceholders, localized } from "@/lib/utils";
 import type { PublicImage } from "@/server/queries/media";
@@ -54,16 +56,22 @@ export async function Hero({
       className="p-2 sm:p-3"
     >
       <div className="relative isolate flex min-h-[calc(100svh-1rem)] flex-col overflow-hidden rounded-media text-white sm:min-h-[calc(100svh-1.5rem)] sm:rounded-media-lg lg:min-h-[44rem]">
-        <SiteImage
-          image={image}
-          locale={locale}
-          tone="dark"
-          priority
-          sizes="100vw"
-          className="-z-10"
-          missing={<Missing field="images.hero" tone="dark" />}
-          markerClassName="top-24 right-4 left-auto sm:top-28 lg:top-32"
-        />
+        {/* Background photo drifts slower than the page (parallax). */}
+        <div aria-hidden={!image} className="absolute inset-0 -z-10 overflow-hidden">
+          <ScrollDrift>
+            <SiteImage
+              image={image}
+              locale={locale}
+              tone="dark"
+              priority
+              sizes="100vw"
+              missing={<Missing field="images.hero" tone="dark" />}
+              markerClassName="top-24 right-4 left-auto sm:top-28 lg:top-32"
+            />
+          </ScrollDrift>
+        </div>
+        {/* Desktop: the photo steps back behind the implant, tinted in the brand's deep blue. */}
+        <div aria-hidden className="absolute inset-0 -z-10 hidden bg-brand-deep/45 lg:block" />
         {/* Keeps white text legible once the real photo is in. */}
         <div
           aria-hidden
@@ -76,6 +84,8 @@ export async function Hero({
           data-hero-top-scrim=""
           className="absolute inset-x-0 top-0 -z-10 h-52 bg-linear-to-b from-ink/70 via-ink/40 via-45% to-transparent sm:h-56 lg:h-64"
         />
+
+        <ImplantHero className="absolute top-28 right-[2%] bottom-4 -z-10 hidden w-[42%] lg:block xl:right-[5%]" />
 
         <Container className="flex flex-1 flex-col pt-28 pb-5 sm:pt-32 sm:pb-8 lg:pt-36">
           {clinics !== null ? (
@@ -108,7 +118,10 @@ export async function Hero({
                 </FadeIn>
               )}
               {(copy.heroPrimaryCta || copy.heroSecondaryCta) && (
-                <FadeIn delay={0.55} className="flex flex-wrap items-center gap-3">
+                <FadeIn
+                  delay={0.55}
+                  className="grid grid-cols-1 gap-3 min-[26rem]:flex min-[26rem]:flex-wrap min-[26rem]:items-center"
+                >
                   {copy.heroPrimaryCta && (
                     <ButtonLink href="/portal/cases/new" variant="light" size="lg" icon>
                       {copy.heroPrimaryCta}
