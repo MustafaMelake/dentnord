@@ -51,6 +51,7 @@
   },
   "home": {
     "hero": {
+      "defaultImageAlt": "Dental technician shaping a prosthesis at the lab bench",
       "guideTypesLabel": "Guide types",
       "doctor": {
         "link": "About {name}"

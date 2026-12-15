@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 
 import { FadeIn } from "@/components/motion/fade-in";
@@ -14,6 +15,10 @@ import { fillPlaceholders, localized } from "@/lib/utils";
 import type { PublicImage } from "@/server/queries/media";
 
 import { hasGaps, type HomeCopy } from "./home-copy";
+// Default hero photo while no hero image is set in /admin/settings (an uploaded one always wins).
+// Unsplash, free licence: "Dentist crafting a dental prosthesis with tools" by Adrian Sulyok,
+// https://unsplash.com/photos/6dvjlBU3pQQ (credits: docs/image-credits.md).
+import heroLab from "./hero-lab.webp";
 
 type HeroProps = {
   locale: string;
@@ -57,21 +62,38 @@ export async function Hero({
     >
       <div className="relative isolate flex min-h-[calc(100svh-1rem)] flex-col overflow-hidden rounded-media text-white sm:min-h-[calc(100svh-1.5rem)] sm:rounded-media-lg lg:min-h-[44rem]">
         {/* Background photo drifts slower than the page (parallax). */}
-        <div aria-hidden={!image} className="absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute inset-0 -z-10 overflow-hidden">
           <ScrollDrift>
-            <SiteImage
-              image={image}
-              locale={locale}
-              tone="dark"
-              priority
-              sizes="100vw"
-              missing={<Missing field="images.hero" tone="dark" />}
-              markerClassName="top-24 right-4 left-auto sm:top-28 lg:top-32"
-            />
+            {image ? (
+              <SiteImage
+                image={image}
+                locale={locale}
+                tone="dark"
+                priority
+                sizes="100vw"
+                imageClassName="lg:blur-[3px]"
+              />
+            ) : (
+              <>
+                <Image
+                  src={heroLab}
+                  alt={t("defaultImageAlt")}
+                  fill
+                  priority
+                  sizes="100vw"
+                  placeholder="blur"
+                  className="object-cover object-[30%_50%] lg:blur-[3px]"
+                />
+                <div className="absolute top-24 right-4 z-10 sm:top-28 lg:top-32">
+                  <Missing field="images.hero" tone="dark" />
+                </div>
+              </>
+            )}
           </ScrollDrift>
         </div>
-        {/* Desktop: the photo steps back behind the implant, tinted in the brand's deep blue. */}
-        <div aria-hidden className="absolute inset-0 -z-10 hidden bg-brand-deep/45 lg:block" />
+        {/* Desktop: the photo steps back behind the implant (soft focus, tinted in the brand's deep
+            blue), so the sharp 3D model reads in front of it. */}
+        <div aria-hidden className="absolute inset-0 -z-10 hidden bg-brand-deep/60 lg:block" />
         {/* Keeps white text legible once the real photo is in. */}
         <div
           aria-hidden

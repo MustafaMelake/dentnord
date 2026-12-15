@@ -52,6 +52,7 @@
   },
   "home": {
     "hero": {
+      "defaultImageAlt": "Tandtekniker former en protese ved arbejdsbordet i laboratoriet",
       "guideTypesLabel": "Skabelontyper",
       "doctor": {
         "link": "Om {name}"
