@@ -60,9 +60,11 @@ export async function Hero({
       aria-labelledby={copy.heroTitle ? "hero-title" : undefined}
       className="p-2 sm:p-3"
     >
-      <div className="relative isolate flex min-h-[calc(100svh-1rem)] flex-col overflow-hidden rounded-media text-white sm:min-h-[calc(100svh-1.5rem)] sm:rounded-media-lg lg:min-h-[44rem]">
-        {/* Background photo drifts slower than the page (parallax). */}
-        <div className="absolute inset-0 -z-10 overflow-hidden">
+      <div className="relative isolate flex min-h-[calc(100svh-1rem)] flex-col overflow-hidden rounded-media bg-ink text-white sm:min-h-[calc(100svh-1.5rem)] sm:rounded-media-lg lg:min-h-[44rem]">
+        {/* Background photo drifts slower than the page (parallax). Phones and tablets: a photo band
+            at the top, clear of the text, so the photo is actually seen (full-bleed behind the text, a
+            portrait crop of a landscape photo showed only a blurred hand). Desktop: full-bleed. */}
+        <div className="absolute inset-x-0 top-0 -z-10 h-88 overflow-hidden sm:h-104 lg:inset-0 lg:h-auto">
           <ScrollDrift>
             {image ? (
               <SiteImage
@@ -82,7 +84,7 @@ export async function Hero({
                   priority
                   sizes="100vw"
                   placeholder="blur"
-                  className="object-cover object-[30%_50%] lg:blur-[3px]"
+                  className="object-cover object-[72%_40%] lg:object-[30%_50%] lg:blur-[3px]"
                 />
                 <div className="absolute top-24 right-4 z-10 sm:top-28 lg:top-32">
                   <Missing field="images.hero" tone="dark" />
@@ -94,10 +96,15 @@ export async function Hero({
         {/* Desktop: the photo steps back behind the implant (soft focus, tinted in the brand's deep
             blue), so the sharp 3D model reads in front of it. */}
         <div aria-hidden className="absolute inset-0 -z-10 hidden bg-brand-deep/60 lg:block" />
+        {/* Below lg: the photo band fades into the dark background the text sits on. */}
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-0 -z-10 h-88 bg-linear-to-b from-transparent from-35% via-ink/45 via-70% to-ink sm:h-104 lg:hidden"
+        />
         {/* Keeps white text legible once the real photo is in. */}
         <div
           aria-hidden
-          className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgb(11_27_43/0.72)_0%,rgb(11_27_43/0.35)_45%,rgb(11_27_43/0)_75%)]"
+          className="absolute inset-0 -z-10 hidden bg-[linear-gradient(100deg,rgb(11_27_43/0.72)_0%,rgb(11_27_43/0.35)_45%,rgb(11_27_43/0)_75%)] lg:block"
         />
         {/* Behind the transparent header (white nav, account control, DA/EN): the side scrim above
             fades out to the right, so a light image there would swallow it. Top band only. */}
@@ -122,7 +129,7 @@ export async function Hero({
             <Missing field="stats.clinics" tone="dark" />
           )}
 
-          <div className="flex flex-1 flex-col justify-end gap-8 pt-14 sm:pt-20">
+          <div className="flex flex-1 flex-col justify-end gap-8 pt-48 sm:pt-60 lg:pt-20">
             <div className="flex max-w-3xl flex-col gap-6">
               {copy.heroTitle && (
                 <SplitText
