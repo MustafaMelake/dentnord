@@ -1,6 +1,7 @@
 "use client";
 
-import { use, useEffect, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { use, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 import guideSites from "./guide-sites.json";
@@ -121,7 +122,8 @@ export function useGuideMaterials() {
     () => ({
       /** Clear biocompatible printing resin. */
       resin: new THREE.MeshPhysicalMaterial({
-        color: "#ffffff",
+        color: "#f1f7fd",
+        envMapIntensity: 0.7,
         transmission: 1,
         thickness: 0.12,
         roughness: 0.09,
@@ -161,13 +163,54 @@ export function useGuideMaterials() {
   return materials;
 }
 
-export function DemoGuide({ materials }: { materials: ReturnType<typeof useGuideMaterials> }) {
+/** Points the page's callouts attach to, in the guide's own coordinates. */
+export const GUIDE_PARTS = ["sleeve", "resin", "window"] as const;
+export type GuidePart = (typeof GUIDE_PARTS)[number];
+const PART_POSITIONS: Record<GuidePart, [number, number, number]> = {
+  sleeve: [-1.5115, 0.78, -0.358],
+  resin: [1.86, 0.74, -0.95],
+  window: [-1.02, 0.45, 1.2],
+};
+
+/** Reports, every frame, where each part is on the canvas (CSS pixels). */
+export type OnParts = (at: Record<GuidePart, { x: number; y: number }>) => void;
+
+function PartTracker({ onParts }: { onParts: OnParts }) {
+  const ref = useRef<THREE.Group>(null);
+  const point = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera, size }) => {
+    const group = ref.current;
+    if (!group) return;
+    const at = {} as Parameters<OnParts>[0];
+    for (const part of GUIDE_PARTS) {
+      point
+        .set(...PART_POSITIONS[part])
+        .applyMatrix4(group.matrixWorld)
+        .project(camera);
+      at[part] = {
+        x: ((point.x + 1) / 2) * size.width,
+        y: ((1 - point.y) / 2) * size.height,
+      };
+    }
+    onParts(at);
+  });
+  return <group ref={ref} />;
+}
+
+export function DemoGuide({
+  materials,
+  onParts,
+}: {
+  materials: ReturnType<typeof useGuideMaterials>;
+  onParts?: OnParts;
+}) {
   const { teeth, gum, guide } = use((model ??= loadModel()));
   const sleeve = useMemo(() => sleeveGeometry(), []);
   useEffect(() => () => sleeve.dispose(), [sleeve]);
 
   return (
     <group position={[0, 0.1, 0]}>
+      {onParts && <PartTracker onParts={onParts} />}
       <mesh geometry={teeth} material={materials.enamel} />
       <mesh geometry={gum} material={materials.gum} />
       <mesh geometry={guide} material={materials.resin} />

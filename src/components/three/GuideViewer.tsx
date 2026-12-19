@@ -1,11 +1,11 @@
 "use client";
 
 import { Bounds, Center, ContactShadows, Float, OrbitControls, useGLTF } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Component, Suspense, useMemo, useRef, type ComponentRef, type ReactNode } from "react";
 import * as THREE from "three";
 
-import { DemoGuide, useGuideMaterials } from "./demo-guide";
+import { DemoGuide, useGuideMaterials, type OnParts } from "./demo-guide";
 import { StudioEnvironment } from "./studio-environment";
 
 // The interactive surgical guide. Client only: load it through <GuideViewerLazy>, never directly.
@@ -13,7 +13,7 @@ import { StudioEnvironment } from "./studio-environment";
 //   demo guide on a jaw model when there is no file or it fails to load. If that fails too, nothing
 //   reports ready and the poster stays.
 // - Studio lighting is built from Lightformers (no HDR download from a third-party CDN).
-// - Drag to orbit, zoom/pan off, slow auto-rotate, subtle tilt toward the cursor, gentle float.
+// - Drag to orbit, zoom/pan off, slow sway around the front view, subtle tilt toward the cursor, gentle float.
 // - `active=false` stops the render loop (off-screen).
 
 /** The real file's own materials are replaced by the resin look. Set true to keep them. */
@@ -24,9 +24,10 @@ export type GuideViewerProps = {
   modelUrl: string | null;
   active: boolean;
   onReady?: () => void;
+  onParts?: OnParts;
 };
 
-export default function GuideViewer({ modelUrl, active, onReady }: GuideViewerProps) {
+export default function GuideViewer({ modelUrl, active, onReady, onParts }: GuideViewerProps) {
   return (
     <Canvas
       dpr={[1, 1.5]}
@@ -40,13 +41,17 @@ export default function GuideViewer({ modelUrl, active, onReady }: GuideViewerPr
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.05,
       }}
+      // The refraction pass at reduced resolution: it is blurred anyway, and costs the most.
+      onCreated={({ gl }) => {
+        gl.transmissionResolutionScale = 0.6;
+      }}
       // OrbitControls sets an inline `touch-action: none`; forcing pan-y lets phones scroll the page
       // past the card with vertical swipes while horizontal drags still rotate the model.
       className="touch-pan-y!"
     >
       <ModelBoundary fallback={null}>
         <Suspense fallback={null}>
-          <Scene modelUrl={modelUrl} />
+          <Scene modelUrl={modelUrl} onParts={onParts} />
           <Ready onReady={onReady} />
         </Suspense>
       </ModelBoundary>
@@ -55,26 +60,50 @@ export default function GuideViewer({ modelUrl, active, onReady }: GuideViewerPr
         enableZoom={false}
         enablePan={false}
         enableDamping
-        autoRotate
-        autoRotateSpeed={0.7}
         minPolarAngle={Math.PI * 0.18}
         maxPolarAngle={Math.PI * 0.46}
       />
+      <Sway />
     </Canvas>
   );
 }
 
-function Scene({ modelUrl }: { modelUrl: string | null }) {
+const SWAY = 0.45; // radians to either side of the front view
+
+/**
+ * Turns the model slowly back and forth, so the sleeves and windows stay in view. After a drag it
+ * drifts back to the front.
+ */
+function Sway() {
+  const direction = useRef(1);
+  const speed = useRef(0);
+  useFrame((state, dt) => {
+    const controls = state.controls as ComponentRef<typeof OrbitControls> | null;
+    if (!controls) return;
+    const angle = controls.getAzimuthalAngle();
+    if (angle > SWAY) direction.current = 1;
+    else if (angle < -SWAY) direction.current = -1;
+    // A positive autoRotateSpeed lowers the angle.
+    speed.current = THREE.MathUtils.damp(speed.current, direction.current * 0.8, 1.5, dt);
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = speed.current;
+  });
+  return null;
+}
+
+function Scene({ modelUrl, onParts }: { modelUrl: string | null; onParts?: OnParts }) {
   const materials = useGuideMaterials();
-  const demo = <DemoGuide materials={materials} />;
+  const wide = useThree((s) => s.size.width > s.size.height * 1.3);
+  const demo = <DemoGuide materials={materials} onParts={onParts} />;
 
   return (
     <>
       <directionalLight position={[4, 7, 5]} intensity={1.3} color="#fff6ea" />
       <StudioEnvironment resolution={256} />
+      <ResinBackdrop />
 
       {/* Bounds frames the model for any canvas aspect ratio (square on phones, wide on desktop). */}
-      <Bounds fit clip observe margin={1.12} maxDuration={0}>
+      <Bounds fit clip observe margin={wide ? 0.86 : 1.04} maxDuration={0}>
         <Tilt>
           <Float
             speed={1.4}
@@ -103,6 +132,25 @@ function Scene({ modelUrl }: { modelUrl: string | null }) {
         color="#061423"
       />
     </>
+  );
+}
+
+/**
+ * What clear resin shows where nothing is behind it. The canvas is transparent, and three.js refracts
+ * plain white there, which made the resin glow like paper on the light page. This gives the refraction
+ * pass the page's own tone, and draws nothing on the canvas itself.
+ */
+function ResinBackdrop() {
+  return (
+    <mesh
+      renderOrder={-1}
+      onBeforeRender={(gl, _scene, _camera, _geometry, material) => {
+        material.colorWrite = gl.getRenderTarget() !== null;
+      }}
+    >
+      <sphereGeometry args={[40, 16, 12]} />
+      <meshBasicMaterial color="#c3daf0" side={THREE.BackSide} depthWrite={false} />
+    </mesh>
   );
 }
 
@@ -154,10 +202,14 @@ class ModelBoundary extends Component<
   }
 }
 
-/** Mounted inside Suspense after the scene: fires once everything has loaded. */
+/**
+ * Mounted inside Suspense after the scene, so everything has loaded. Reports once frames are really
+ * being drawn: the loop is paused off-screen, and the poster must stay until there is a picture.
+ */
 function Ready({ onReady }: { onReady?: () => void }) {
-  useEffect(() => {
-    onReady?.();
-  }, [onReady]);
+  const frames = useRef(0);
+  useFrame(() => {
+    if (++frames.current === 3) onReady?.();
+  });
   return null;
 }

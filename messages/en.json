@@ -93,7 +93,12 @@
     },
     "guide3d": {
       "viewerLabel": "Interactive 3D model of a surgical guide. Drag to rotate.",
-      "poster": "3D preview of a surgical guide"
+      "poster": "3D preview of a surgical guide",
+      "parts": {
+        "sleeve": "Metal sleeve",
+        "resin": "Clear resin",
+        "window": "Inspection window"
+      }
     },
     "about": {
       "expertiseLabel": "Areas of expertise",

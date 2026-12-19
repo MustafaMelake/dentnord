@@ -94,7 +94,12 @@
     },
     "guide3d": {
       "viewerLabel": "Interaktiv 3D-model af en boreskabelon. Træk for at dreje.",
-      "poster": "3D-visning af en boreskabelon"
+      "poster": "3D-visning af en boreskabelon",
+      "parts": {
+        "sleeve": "Metalhylster",
+        "resin": "Gennemsigtig resin",
+        "window": "Inspektionsvindue"
+      }
     },
     "about": {
       "expertiseLabel": "Kompetenceområder",
