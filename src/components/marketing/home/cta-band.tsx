@@ -29,11 +29,15 @@ export function CtaBand({
       className="relative isolate -mb-24 overflow-hidden bg-brand-deep text-white"
     >
       <Container className="grid lg:min-h-[36rem] lg:grid-cols-12 lg:items-center">
-        <div className="flex flex-col justify-center gap-6 pt-20 pb-12 sm:pt-28 lg:col-span-7 lg:py-24">
+        <div className="flex flex-col justify-center gap-6 pt-20 pb-12 sm:pt-28 lg:col-span-6 lg:py-24">
           <h2 id="cta-title" className="max-w-[12ch] text-display-xl">
             {copy.ctaTitle}
           </h2>
-          {copy.ctaBody && <p className="max-w-[40ch] text-lead text-white/80">{copy.ctaBody}</p>}
+          {copy.ctaBody && (
+            <p className="max-w-[40ch] text-lead text-white/80 lg:max-w-[34ch] xl:max-w-[40ch]">
+              {copy.ctaBody}
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap gap-3 empty:hidden">
             {copy.ctaPrimary && (
               <MagneticButton>
@@ -50,8 +54,8 @@ export function CtaBand({
           </div>
           {hasGaps(copy) && <Missing field="homePage.cta" tone="dark" />}
         </div>
-        <Unveil className="mx-auto w-full max-w-72 pb-14 sm:max-w-88 sm:pb-20 lg:col-span-5 lg:mr-0 lg:max-w-[27rem] lg:pb-0">
-          <PlanDrawing className="h-auto w-full mask-y-from-90% mask-x-from-88% text-brand-soft" />
+        <Unveil className="-mx-4 pb-14 sm:mx-0 sm:pb-20 lg:col-span-6 lg:-mr-8 lg:pb-0 xl:-ml-8">
+          <PlanDrawing className="h-auto w-full mask-y-from-90% mask-x-from-92% text-brand-soft" />
         </Unveil>
       </Container>
     </section>
