@@ -151,14 +151,14 @@ export const PAGE_STARTERS = {
   "page.about": {
     title: t("Om Dentnord", "About Dentnord"),
     intro: t(
-      "Dentnord designer og producerer boreskabeloner til tandimplantater, planlagt sammen med den tandlæge, der indsætter dem.",
-      "Dentnord designs and produces surgical guides for dental implants, planned together with the dentist who places them.",
+      "Dentnord er et digitalt dentallaboratorium, der arbejder fra tandlæge til tandlæge. Vi hjælper tandlæger og klinikker med implantatplanlægning og boreskabeloner.",
+      "Dentnord is a digital dental lab that works dentist to dentist. We help dentists and clinics with implant planning and surgical guides.",
     ),
     expertiseHeading: t("Kompetenceområder", "Areas of expertise"),
     approachHeading: t("Sådan arbejder vi", "How we work"),
     approachBody: t(
-      "Hver plan tager udgangspunkt i dine scanninger og den behandling, du har planlagt. Vi planlægger implantatpositionerne digitalt og deler planen med dig, før noget bliver produceret.\n\nSkabelonen bliver først lavet, når du har godkendt planen, så du har kontrollen over resultatet.",
-      "Every plan starts from your scans and the treatment you have in mind. We plan the implant positions digitally and share the plan with you before anything is produced.\n\nThe guide is only made once you have approved the plan, so you stay in control of the result.",
+      "Kvaliteten kommer først. Hver boreskabelon planlægges digitalt ud fra dine scanninger og produceres først, når du har gennemgået og godkendt planen.\n\nVores teknikere arbejder i Danmark, og vores team rådgiver dig gerne om dine cases, fra den første scanning til den færdige skabelon.",
+      "Quality comes first. Every surgical guide is planned digitally from your scans, and produced only once you have reviewed and approved the plan.\n\nOur technicians work in Denmark, and our team is happy to advise you on your cases, from the first scan to the finished guide.",
     ),
     statsHeading: t("Dentnord i tal", "Dentnord in numbers"),
     ctaTitle: t("Lad os planlægge din næste case sammen", "Let's plan your next case together"),

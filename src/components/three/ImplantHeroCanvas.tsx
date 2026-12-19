@@ -20,9 +20,16 @@ export default function ImplantHeroCanvas({ active, onReady }: ImplantHeroCanvas
     <Canvas
       dpr={[1, 1.5]}
       frameloop={active ? "always" : "never"}
-      shadows={false}
+      // The parts shade the threads and the crown (one 1024px map).
+      shadows="percentage"
       camera={{ position: [0, 0.3, 13], fov: 30 }}
-      gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
+      gl={{
+        alpha: true,
+        antialias: true,
+        powerPreference: "high-performance",
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.05,
+      }}
       style={{ pointerEvents: "none" }}
     >
       <Suspense fallback={null}>
@@ -37,30 +44,74 @@ export default function ImplantHeroCanvas({ active, onReady }: ImplantHeroCanvas
 function Lights() {
   return (
     <>
-      <ambientLight intensity={0.3} />
-      <directionalLight position={[4, 6, 5]} intensity={1.6} />
-      <directionalLight position={[-5, -2, -4]} intensity={0.6} color="#8fb4dd" />
-      {/* Studio reflections from Lightformers: no HDR download from a third-party CDN. */}
-      <Environment resolution={256} frames={1}>
-        {/* A deep-blue studio instead of black, so polished metal never reflects a void. */}
-        <color attach="background" args={["#2b4c74"]} />
-        <Lightformer form="rect" intensity={3} position={[0, 6, -6]} scale={[12, 3, 1]} />
-        <Lightformer form="rect" intensity={1.2} position={[0, 0, 8]} scale={[10, 8, 1]} />
+      <directionalLight
+        castShadow
+        position={[4, 7, 6]}
+        intensity={1.5}
+        color="#fff6ea"
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.035}
+        shadow-radius={5}
+      >
+        {/* Frames the implant in every pose. */}
+        <orthographicCamera attach="shadow-camera" args={[-3.5, 3.5, 3.5, -3.5, 1, 18]} />
+      </directionalLight>
+      <directionalLight position={[-5, 1, -4]} intensity={0.7} color="#a9c8ee" />
+      {/* Product-photo studio for the reflections: soft boxes with dark gaps between them, which is
+          what makes metal read as metal. Built from Lightformers: no HDR download. */}
+      <Environment resolution={512} frames={1}>
+        <color attach="background" args={["#3a4a5c"]} />
+        {/* Key: large soft box, front left. */}
         <Lightformer
           form="rect"
-          intensity={2}
-          rotation-y={Math.PI / 2}
-          position={[-6, 1, 0]}
-          scale={[8, 2, 1]}
+          intensity={3.2}
+          color="#fffaf2"
+          position={[-5, 2.5, 4]}
+          scale={[3, 9, 1]}
+          target={[0, 0, 0]}
+        />
+        {/* Fill: narrower strip, front right. */}
+        <Lightformer
+          form="rect"
+          intensity={1.8}
+          position={[5.5, 0.5, 3]}
+          scale={[1.4, 8, 1]}
+          target={[0, 0, 0]}
+        />
+        {/* Rim: cool strips behind, for bright metal edges against the dark photo. */}
+        <Lightformer
+          form="rect"
+          intensity={4}
+          color="#cfe2fb"
+          position={[-4, 1, -5]}
+          scale={[1.2, 9, 1]}
+          target={[0, 0, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={1.5}
-          rotation-y={-Math.PI / 2}
-          position={[6, 0, 0]}
-          scale={[8, 6, 1]}
+          intensity={4}
+          color="#cfe2fb"
+          position={[4.5, 1, -4.5]}
+          scale={[1.2, 9, 1]}
+          target={[0, 0, 0]}
         />
-        <Lightformer form="ring" color="#8fb4dd" intensity={3} position={[0, -2, -6]} scale={8} />
+        {/* Overhead box, and a dim bounce from below. */}
+        <Lightformer
+          form="rect"
+          intensity={2.6}
+          position={[0, 7, 1]}
+          scale={[7, 5, 1]}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.8}
+          color="#dfe7f0"
+          position={[0, -6, 2]}
+          scale={[8, 5, 1]}
+          target={[0, 0, 0]}
+        />
       </Environment>
     </>
   );
@@ -70,17 +121,19 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
 
 function Implant() {
   const parts = useImplantParts();
+  const { geometries: geo, materials: mat } = parts;
   const root = useRef<THREE.Group>(null);
   const spin = useRef<THREE.Group>(null);
-  const abutment = useRef<THREE.Mesh>(null);
+  const abutment = useRef<THREE.Group>(null);
   const crown = useRef<THREE.Mesh>(null);
   const progress = useRef(0);
   const intro = useRef(1);
 
   useEffect(
     () => () => {
-      for (const g of [parts.core, parts.thread, parts.abutment, parts.crown]) g.dispose();
-      for (const m of [parts.titanium, parts.polished, parts.ceramic]) m.dispose();
+      for (const g of Object.values(parts.geometries)) g.dispose();
+      for (const m of Object.values(parts.materials)) m.dispose();
+      for (const t of parts.textures) t.dispose();
     },
     [parts],
   );
@@ -128,10 +181,14 @@ function Implant() {
   return (
     <group ref={root} scale={0.92}>
       <group ref={spin}>
-        <mesh geometry={parts.core} material={parts.titanium} />
-        <mesh geometry={parts.thread} material={parts.titanium} />
-        <mesh ref={abutment} geometry={parts.abutment} material={parts.polished} />
-        <mesh ref={crown} geometry={parts.crown} material={parts.ceramic} />
+        <mesh castShadow receiveShadow geometry={geo.body} material={mat.etched} />
+        <mesh castShadow receiveShadow geometry={geo.collar} material={mat.machined} />
+        <group ref={abutment}>
+          {/* No received shadows: on mirror-like metal they only show as speckle. */}
+          <mesh castShadow geometry={geo.abutment} material={mat.machined} />
+          <mesh castShadow geometry={geo.key} material={mat.machined} />
+        </group>
+        <mesh ref={crown} castShadow receiveShadow geometry={geo.crown} material={mat.ceramic} />
       </group>
     </group>
   );

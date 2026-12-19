@@ -157,7 +157,7 @@ export async function Hero({
                     </ButtonLink>
                   )}
                   {copy.heroSecondaryCta && (
-                    <ButtonLink href="#services" variant="glass" size="lg">
+                    <ButtonLink href="/services" variant="glass" size="lg">
                       {copy.heroSecondaryCta}
                     </ButtonLink>
                   )}

@@ -176,7 +176,7 @@ test("an admin edits the home page texts and the home page shows them in both la
   const stamp = Date.now();
   const edited = {
     heroTitle: { en: `E2E home headline ${stamp}`, da: `E2E forside-overskrift ${stamp}` },
-    workflowStep2Title: { en: `E2E step two ${stamp}`, da: text("workflowStep2Title").da },
+    guideTitle: { en: `E2E guide heading ${stamp}`, da: text("guideTitle").da },
     ctaTitle: { en: `E2E closing band ${stamp}`, da: `E2E afslutning ${stamp}` },
   };
   const visitor = await newUser(browser);
@@ -217,7 +217,7 @@ test("an admin edits the home page texts and the home page shows them in both la
 
     await visitor.page.goto("/en");
     await expect(visitor.page.getByRole("heading", { level: 1 })).toHaveText(edited.heroTitle.en);
-    await expect(visitor.page.getByText(edited.workflowStep2Title.en)).toBeVisible();
+    await expect(visitor.page.getByText(edited.guideTitle.en)).toBeVisible();
     await expect(visitor.page.locator("#cta-title")).toHaveText(edited.ctaTitle.en);
     await expect(visitor.page).toHaveTitle(text("metaTitle").en);
     await visitor.page.goto("/da");
@@ -227,7 +227,7 @@ test("an admin edits the home page texts and the home page shows them in both la
     // Back through the form (refreshes the cached page), then the exact row, starter flag included.
     await saveHome({
       heroTitle: text("heroTitle"),
-      workflowStep2Title: text("workflowStep2Title"),
+      guideTitle: text("guideTitle"),
       ctaTitle: text("ctaTitle"),
     });
     setSetting("page.home", before);

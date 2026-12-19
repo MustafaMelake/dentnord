@@ -1,20 +1,13 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
-import { About } from "@/components/marketing/home/about";
-import { CasePreview } from "@/components/marketing/home/case-preview";
 import { CtaBand } from "@/components/marketing/home/cta-band";
 import { GuideCard } from "@/components/marketing/home/guide-card";
 import { Hero } from "@/components/marketing/home/hero";
 import type { HomeTextKey } from "@/components/marketing/home/home-copy";
-import { Services } from "@/components/marketing/home/services";
-import { Statement } from "@/components/marketing/home/statement";
-import { Technology } from "@/components/marketing/home/technology";
-import { Testimonials } from "@/components/marketing/home/testimonials";
-import { Workflow } from "@/components/marketing/home/workflow";
 import { routing } from "@/i18n/routing";
 import { localized } from "@/lib/utils";
-import { countActiveImplantSystems, getActiveGuideTypes } from "@/server/queries/catalog";
+import { getActiveGuideTypes } from "@/server/queries/catalog";
 import { getImages } from "@/server/queries/media";
 import {
   getDoctorSetting,
@@ -24,6 +17,8 @@ import {
   type HomePageSetting,
 } from "@/server/queries/site-settings";
 
+// Short on purpose: the hero, the 3D guide and one call to action. Services, About and Contact have
+// their own pages (the other sections in components/marketing/home are not rendered at the moment).
 // Every text on this page comes from /admin/pages/home (SiteSetting "page.home"); the facts (numbers,
 // doctor, photos) from /admin/settings. Empty texts are hidden; admins see "Missing: …" markers.
 
@@ -65,22 +60,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [locale, home, guideTypes, stats, doctor, siteImages, implantSystems] = await Promise.all([
+  const [locale, home, guideTypes, stats, doctor, siteImages] = await Promise.all([
     getLocale(),
     getHomePageSetting(),
     getActiveGuideTypes(),
     getStatsSetting(),
     getDoctorSetting(),
     getImagesSetting(),
-    countActiveImplantSystems(),
   ]);
   const copy = <K extends HomeTextKey>(...keys: K[]) => homeCopy(home, locale, keys);
-  const images = await getImages([
-    siteImages.heroId,
-    siteImages.technologyId,
-    doctor.portraitId,
-    doctor.cardPhotoId,
-  ]);
+  const images = await getImages([siteImages.heroId, doctor.cardPhotoId]);
   const img = (id: string | null) => (id ? (images[id] ?? null) : null);
 
   return (
@@ -103,54 +92,7 @@ export default async function HomePage() {
         image={img(siteImages.heroId)}
         doctorPhoto={img(doctor.cardPhotoId)}
       />
-      <Workflow
-        copy={copy(
-          "workflowLabel",
-          "workflowTitle",
-          "workflowStep1Title",
-          "workflowStep1Body",
-          "workflowStep2Title",
-          "workflowStep2Body",
-          "workflowStep3Title",
-          "workflowStep3Body",
-          "workflowStep4Title",
-          "workflowStep4Body",
-        )}
-      />
-      <Statement text={copy("statement").statement} />
-      <Services locale={locale} copy={copy("servicesLabel", "servicesTitle")} />
-      <CasePreview
-        locale={locale}
-        copy={copy("portalLabel", "portalTitle", "portalIntro")}
-        guideTypes={guideTypes}
-      />
       <GuideCard copy={copy("guideLabel", "guideTitle", "guideBody", "guideCta")} />
-      <About
-        locale={locale}
-        copy={copy("aboutLabel", "aboutTitle", "aboutCta", "aboutCtaGeneric")}
-        doctor={doctor}
-        portrait={img(doctor.portraitId)}
-        yearsExperience={stats.yearsExperience}
-      />
-      <Technology
-        locale={locale}
-        copy={copy(
-          "technologyLabel",
-          "technologyTitle",
-          "technologyIntro",
-          "technologyFeature1Title",
-          "technologyFeature1Body",
-          "technologyFeature2Title",
-          "technologyFeature2Body",
-          "technologyFeature3Title",
-          "technologyFeature3Body",
-        )}
-        guidesDelivered={stats.guidesDelivered}
-        turnaroundDays={stats.turnaroundDays}
-        implantSystems={implantSystems}
-        image={img(siteImages.technologyId)}
-      />
-      <Testimonials locale={locale} copy={copy("testimonialsLabel", "testimonialsTitle")} />
       <CtaBand copy={copy("ctaTitle", "ctaBody", "ctaPrimary", "ctaSecondary")} />
     </main>
   );

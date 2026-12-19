@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { PAGE_TEXT_FIELDS, toBilingual, type Bilingual } from "@/lib/validation/admin";
 import { TAGS, type SettingKey } from "@/server/cache-tags";
 
+import { PAGE_STARTERS } from "../../../prisma/page-starters";
+
 // SiteSetting rows (key → JSON), edited in /admin/settings. Each getter normalises the stored JSON
 // into a complete shape. Empty values are HIDDEN on the public site (admins see a marker instead,
 // components/shared/missing-marker.tsx) and listed in the admin content checklist.
@@ -145,7 +147,10 @@ export async function getServicesPageSetting(): Promise<ServicesPageSetting> {
 export type AboutPageSetting = PageFields<"about"> & { imageId: string | null; starter: boolean };
 
 export async function getAboutPageSetting(): Promise<AboutPageSetting> {
-  const v = await getSetting("page.about");
+  const stored = await getSetting("page.about");
+  // Still the seeded starter text (never saved in the admin): show the current starter copy, so
+  // improving it in code needs no database write. Once the admin saves the page, the row wins.
+  const v = stored.starter === true ? { ...PAGE_STARTERS["page.about"] } : stored;
   return { ...pageTexts("about", v), imageId: ref(v.imageId) };
 }
 

@@ -32,17 +32,13 @@ export async function GuideCard({
   return (
     <section
       aria-labelledby={copy.guideTitle ? "guide3d-title" : undefined}
-      className="py-6 sm:py-10"
+      className="pt-6 sm:pt-10"
     >
       <Container>
         <Reveal amount={0.1}>
           <div className="grid overflow-hidden rounded-media bg-brand-deep text-white sm:rounded-media-lg lg:grid-cols-2">
             <div className="flex flex-col justify-center gap-6 p-7 sm:p-12 lg:p-16">
-              {copy.guideLabel && (
-                <SectionLabel index="04" tone="onDark">
-                  {copy.guideLabel}
-                </SectionLabel>
-              )}
+              {copy.guideLabel && <SectionLabel tone="onDark">{copy.guideLabel}</SectionLabel>}
               {copy.guideTitle && (
                 <h2 id="guide3d-title" className="max-w-[14ch] text-display-lg">
                   {copy.guideTitle}

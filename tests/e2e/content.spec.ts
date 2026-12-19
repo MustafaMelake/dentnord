@@ -85,7 +85,7 @@ async function saveNumbers(page: Page, clinics: string) {
   return save();
 }
 
-test("the admin edits a service title and the home page shows it immediately", async ({
+test("the admin edits a service title and the services page shows it immediately", async ({
   browser,
 }) => {
   const service = createService(`e2e-svc-${Date.now()}`, "E2E Original Service");
@@ -101,9 +101,9 @@ test("the admin edits a service title and the home page shows it immediately", a
 
   // A visitor sees it on the very next request: no rebuild, no waiting for the cache to expire.
   const visitor = await newUser(browser);
-  await visitor.page.goto("/en");
+  await visitor.page.goto("/en/services");
   await expect(visitor.page.getByRole("heading", { name: newTitle })).toHaveCount(1);
-  await visitor.page.goto("/da");
+  await visitor.page.goto("/da/services");
   await expect(visitor.page.getByRole("heading", { name: "E2E Original Service" })).toHaveCount(1);
 
   await visitor.context.close();

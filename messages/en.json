@@ -1131,14 +1131,14 @@
         "processDescription": "A short section under the services."
       },
       "about": {
-        "topDescription": "The page title and the introduction. The doctor's name, credentials, bio, portrait and facts come from Settings → About the doctor.",
+        "topDescription": "The page title and the introduction.",
         "expertiseTitle": "Areas of expertise",
-        "expertiseDescription": "The heading above the areas of expertise. The list itself is edited under Settings → About the doctor.",
+        "expertiseDescription": "Not shown at the moment: the About page is kept short.",
         "approachTitle": "How we work",
-        "approachDescription": "A section about the way you work, with an optional photo.",
-        "imageHint": "Shown next to the text. Without one, a neutral background is shown.",
+        "approachDescription": "The paragraphs under the introduction, with an optional photo. The heading is not shown at the moment.",
+        "imageHint": "Shown next to the text. Without one, only the text is shown.",
         "statsTitle": "Numbers",
-        "statsDescription": "The heading above the numbers. The numbers come from Settings → Numbers; empty ones are hidden."
+        "statsDescription": "Not shown at the moment: the About page is kept short."
       },
       "contact": {
         "detailsTitle": "Contact details",
