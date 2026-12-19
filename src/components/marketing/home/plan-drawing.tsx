@@ -1,6 +1,6 @@
 // The closing section's line drawing: a planned implant site in section. Two neighbouring teeth, the
 // guide seated on them, the sleeve, the implant on the same axis, bone, gum and the nerve canal.
-// Schematic, drawn here; no measurements on purpose (they would be invented).
+// The long lines fade out at the edges (mask) instead of being cut. Schematic, drawn here; no measurements on purpose (they would be invented).
 
 const TOOTH =
   "M-62 292C-74 250-70 205-52 186C-38 172-20 182 0 194C20 182 38 172 52 186C70 205 74 250 62 292" +
@@ -24,7 +24,7 @@ function implantPath() {
   for (let i = 0; i < threads; i++) {
     const y = top + 14 + i * pitch;
     const core = 25 - i * 0.95;
-    right.push([core, y], [core + 8, y + 7], [core + 8, y + 9]);
+    right.push([core, y], [core + 6, y + 6], [core + 6, y + 9]);
   }
   right.push([11, top + 14 + threads * pitch], [6, top + 20 + threads * pitch]);
   const left = right.map(([r, y]) => [-r, y] as const).reverse();
@@ -37,27 +37,27 @@ export function PlanDrawing({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden
-      viewBox="0 0 640 660"
+      viewBox="-60 -10 760 690"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="2"
       strokeLinejoin="round"
       strokeLinecap="round"
       className={className}
     >
       {/* Nerve canal */}
       <g strokeOpacity="0.3">
-        <path d="M-40 588C160 622 460 622 680 580" />
-        <path d="M-40 618C160 652 460 652 680 610" />
+        <path d="M-60 584C150 622 470 622 700 576" />
+        <path d="M-60 614C150 652 470 652 700 606" />
       </g>
       {/* Bone, gum */}
       <path
         strokeOpacity="0.45"
-        d="M-40 352C0 336 40 336 68 344M192 344C226 356 270 356 290 356M350 356C370 356 414 356 448 344M572 344C600 336 640 336 680 352"
+        d="M-60 356C0 336 40 336 68 344M192 344C226 356 270 356 290 356M350 356C370 356 414 356 448 344M572 344C600 336 640 336 700 356"
       />
       <path
         strokeOpacity="0.3"
-        d="M-40 304C0 284 44 284 68 296M192 296C226 322 280 326 320 326C360 326 414 322 448 296M572 296C596 284 640 284 680 304"
+        d="M-60 308C0 284 44 284 68 296M192 296C226 322 280 326 320 326C360 326 414 322 448 296M572 296C596 284 640 284 700 308"
       />
       {/* Neighbouring teeth */}
       <g strokeOpacity="0.55" fill="currentColor" fillOpacity="0.04">
@@ -67,7 +67,7 @@ export function PlanDrawing({ className }: { className?: string }) {
       {/* Guide */}
       <path d={GUIDE} fill="currentColor" fillOpacity="0.1" strokeOpacity="0.9" />
       {/* Planned axis */}
-      <path d="M320 -20V640" strokeDasharray="22 7 3 7" strokeOpacity="0.8" />
+      <path d="M320 -10V680" strokeDasharray="22 7 3 7" strokeOpacity="0.8" />
       {/* Sleeve and implant share the axis */}
       <g fill="currentColor">
         <path d="M268 112H296V236H284V122H268ZM372 112H344V236H356V122H372Z" fillOpacity="0.85" />

@@ -28,8 +28,8 @@ export function CtaBand({
       aria-labelledby="cta-title"
       className="relative isolate -mb-24 overflow-hidden bg-brand-deep text-white"
     >
-      <Container className="grid lg:min-h-[42rem] lg:grid-cols-12">
-        <div className="flex flex-col justify-center gap-6 pt-20 pb-12 sm:pt-28 lg:col-span-7 lg:py-28">
+      <Container className="grid lg:min-h-[36rem] lg:grid-cols-12 lg:items-center">
+        <div className="flex flex-col justify-center gap-6 pt-20 pb-12 sm:pt-28 lg:col-span-7 lg:py-24">
           <h2 id="cta-title" className="max-w-[12ch] text-display-xl">
             {copy.ctaTitle}
           </h2>
@@ -50,11 +50,9 @@ export function CtaBand({
           </div>
           {hasGaps(copy) && <Missing field="homePage.cta" tone="dark" />}
         </div>
-        <div className="relative -mx-4 h-88 sm:h-112 lg:col-span-5 lg:mx-0 lg:h-auto">
-          <Unveil className="absolute inset-0 lg:-inset-x-16">
-            <PlanDrawing className="size-full text-brand-soft" />
-          </Unveil>
-        </div>
+        <Unveil className="mx-auto w-full max-w-72 pb-14 sm:max-w-88 sm:pb-20 lg:col-span-5 lg:mr-0 lg:max-w-[27rem] lg:pb-0">
+          <PlanDrawing className="h-auto w-full mask-y-from-90% mask-x-from-88% text-brand-soft" />
+        </Unveil>
       </Container>
     </section>
   );
