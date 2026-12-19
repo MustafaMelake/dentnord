@@ -1,11 +1,11 @@
 "use client";
 
-import { Environment, Lightformer } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
 
 import { ASSEMBLED, EXPLODED, useImplantParts } from "./implant-model";
+import { StudioEnvironment } from "./studio-environment";
 
 // The home hero's implant. Client only: load it through <ImplantHero>, never directly.
 // - Starts exploded (crown and abutment lifted) and assembles as the visitor scrolls through the
@@ -58,61 +58,7 @@ function Lights() {
         <orthographicCamera attach="shadow-camera" args={[-3.5, 3.5, 3.5, -3.5, 1, 18]} />
       </directionalLight>
       <directionalLight position={[-5, 1, -4]} intensity={0.7} color="#a9c8ee" />
-      {/* Product-photo studio for the reflections: soft boxes with dark gaps between them, which is
-          what makes metal read as metal. Built from Lightformers: no HDR download. */}
-      <Environment resolution={512} frames={1}>
-        <color attach="background" args={["#3a4a5c"]} />
-        {/* Key: large soft box, front left. */}
-        <Lightformer
-          form="rect"
-          intensity={3.2}
-          color="#fffaf2"
-          position={[-5, 2.5, 4]}
-          scale={[3, 9, 1]}
-          target={[0, 0, 0]}
-        />
-        {/* Fill: narrower strip, front right. */}
-        <Lightformer
-          form="rect"
-          intensity={1.8}
-          position={[5.5, 0.5, 3]}
-          scale={[1.4, 8, 1]}
-          target={[0, 0, 0]}
-        />
-        {/* Rim: cool strips behind, for bright metal edges against the dark photo. */}
-        <Lightformer
-          form="rect"
-          intensity={4}
-          color="#cfe2fb"
-          position={[-4, 1, -5]}
-          scale={[1.2, 9, 1]}
-          target={[0, 0, 0]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={4}
-          color="#cfe2fb"
-          position={[4.5, 1, -4.5]}
-          scale={[1.2, 9, 1]}
-          target={[0, 0, 0]}
-        />
-        {/* Overhead box, and a dim bounce from below. */}
-        <Lightformer
-          form="rect"
-          intensity={2.6}
-          position={[0, 7, 1]}
-          scale={[7, 5, 1]}
-          target={[0, 0, 0]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={0.8}
-          color="#dfe7f0"
-          position={[0, -6, 2]}
-          scale={[8, 5, 1]}
-          target={[0, 0, 0]}
-        />
-      </Environment>
+      <StudioEnvironment />
     </>
   );
 }

@@ -16,7 +16,7 @@ import { hasGaps, type HomeCopy } from "./home-copy";
 
 const MODEL_PATH = "/models/guide.glb";
 
-/** Uses the real model once public/models/guide.glb exists (checked at build), else the procedural guide. */
+/** Uses the real model once public/models/guide.glb exists (checked at build), else the demo guide. */
 async function getGuideModelUrl() {
   "use cache";
   cacheLife("max");

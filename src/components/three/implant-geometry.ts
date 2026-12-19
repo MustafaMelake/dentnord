@@ -95,7 +95,7 @@ export function fixtureBodyGeometry(segments = 128, rowsPerTurn = 22) {
 // ── Turned parts ─────────────────────────────────────────────────────────────
 
 /** Lathe through [radius, y, bevel?] points. Corners get a small round bevel that catches light. */
-function turned(points: [number, number, number?][], segments = 128) {
+export function turned(points: [number, number, number?][], segments = 128) {
   const out: THREE.Vector2[] = [];
   points.forEach(([r, y, bevel = 0.012], i) => {
     const p = new THREE.Vector2(r, y);

@@ -1,7 +1,8 @@
 # 3D guide model
 
 The home page 3D card shows `public/models/guide.glb` when that file exists (checked at build
-time). Until then it renders a procedural placeholder guide (`src/components/three/procedural-guide.tsx`).
+time). Until then it renders the demo guide (`demo-guide.bin`, invented anatomy, built by
+`scripts/build-guide-model.mjs` and read by `src/components/three/demo-guide.tsx`).
 
 ## Converting the doctor's STL to an optimised Draco GLB
 
